@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hot Air Hopper Concept Sheet</title>
+<meta name="claude:search" content="Concept sheet for Hot Air Hopper, an original arcade game: fly a hot-air balloon taxi over a seaside town on festival day, land softly on numbered rooftops and carry fares before their tip runs out, dodging gulls, geese, biplanes and fireworks. It has a playable live mockup with a demo autopilot, sprite pickers, controls for keyboard, controller and touch, role cards, the shift list and live-synthesised lounge music. A gravity-and-thrust landing game in the vein of lunar-lander taxi games, with pixel-art sprites over painted morning, afternoon and evening skies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=DotGothic16&family=Nunito:wght@400;700;800&display=swap">
+<style>
+/* VOICE occasion: a game's concept sheet, sunny and a little playful
+   IDEA a festival programme: painted skies, striped awnings, bunting, big numbered signs
+   PICTURE the live mockup: a balloon taxi working the harbour town, playing itself until you take over
+   COLOUR deep harbour navy ground, paper cream text, burner amber leading, awning red for danger
+   TYPE Mochiy Pop One for names, DotGothic16 for anything the game shows, Nunito for reading
+   LAYOUT title and pick button across the top, mockup full width under it; cards in auto-fill grids; one column below 600px */
+:root {
+  --night: #0e1a2e;
+  --panel: #172840;
+  --line: #2c4266;
+  --ink: #fbf1df;
+  --dim: #bccadc;
+  --amber: #ffb547;
+  --red: #e2574a;
+  --sky: #8fd0ff;
+  --font-title: "Mochiy Pop One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-game: "DotGothic16", "Courier New", monospace;
+  --font-body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--night); }
+body {
+  background: var(--night); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.55; margin: 0; overflow-x: clip;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 56px; }
+h1 { font-family: var(--font-title); font-weight: 400; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; color: var(--amber); margin: 0; text-shadow: 3px 3px 0 #a3402e; letter-spacing: -0.01em; }
+h2, h3 { font-family: var(--font-title); font-weight: 400; margin: 0; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2rem); line-height: 1.1; text-wrap: balance; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; }
+.muted { color: var(--dim); }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; padding-top: 36px; }
+header.top .kicker { font-family: var(--font-game); color: var(--dim); margin-bottom: 10px; }
+header.top .pitch { max-width: 62ch; margin-top: 16px; color: var(--dim); font-size: 1.15rem; line-height: 1.45; }
+.actions { display: grid; gap: 8px; justify-items: end; }
+button { font: inherit; }
+button.primary { font-family: var(--font-game); font-size: 1.05rem; background: var(--amber); color: var(--night); border: 0; padding: 12px 18px; min-height: 44px; cursor: pointer; border-radius: 6px; box-shadow: 0 4px 0 #9a5a12; }
+button.primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #9a5a12; }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+#copy-status { font-size: 0.875rem; color: var(--dim); min-height: 1.5em; }
+#picks-text { width: min(420px, 100%); height: 140px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); font: 12px/1.4 monospace; }
+
+.screen-block { display: grid; gap: 14px; }
+.bezel { background: #08111f; border: 2px solid #5a4a36; border-radius: 10px; padding: clamp(6px, 1.4vw, 14px); box-shadow: 0 0 0 5px #2a2118, 0 0 70px -12px rgba(255, 181, 71, 0.3); }
+#screen { display: block; width: 100%; height: auto; aspect-ratio: 416 / 228; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 4px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.seg-wrap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.seg-wrap > span { font-family: var(--font-game); color: var(--dim); font-size: 0.95rem; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font-family: var(--font-game); font-size: 0.95rem; background: var(--panel); color: var(--dim); border: 0; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--night); }
+.seg button[aria-pressed="true"]::before { content: "\25CF\00a0"; }
+#mode-status { font-family: var(--font-game); color: var(--amber); font-size: 0.95rem; }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px 24px; color: var(--dim); font-size: 0.95rem; }
+kbd { font-family: var(--font-game); font-size: 0.85rem; min-width: 24px; display: inline-block; padding: 1px 6px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 4px; color: var(--ink); }
+
+.section { display: grid; gap: 18px; }
+.section > .intro { max-width: 72ch; color: var(--dim); }
+.philo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); border: 2px solid var(--amber); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.philo div { padding: 16px 18px; display: grid; gap: 6px; align-content: start; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.philo strong { font-family: var(--font-game); color: var(--amber); font-size: 1.1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; align-content: start; }
+.card-head { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.hero-sprite { width: 96px; height: 96px; image-rendering: pixelated; background: #0a1424; border: 1px solid var(--line); border-radius: 8px; }
+.card-title { display: grid; gap: 6px; justify-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-family: var(--font-game); font-size: 0.85rem; color: var(--night); background: var(--amber); padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
+.chip.ghost { background: transparent; color: var(--amber); border: 1px solid var(--amber); }
+.chip.warn { background: var(--red); color: #fff; }
+.card p { font-size: 0.95rem; }
+.cands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cand { padding: 0; aspect-ratio: 1; background: #0a1424; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; display: grid; place-items: center; min-height: 44px; }
+.cand img { width: 75%; height: 75%; image-rendering: pixelated; }
+.cand:hover { border-color: var(--dim); }
+.cand[aria-pressed="true"] { border-color: var(--amber); box-shadow: inset 0 0 0 3px var(--amber); }
+.meta { font-size: 0.8125rem; color: var(--dim); overflow-wrap: anywhere; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 32px; }
+.rules div { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; align-content: start; }
+.rules strong { font-family: var(--font-game); color: var(--amber); font-size: 1.1rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-game); font-weight: 400; color: var(--amber); }
+td.k { font-family: var(--font-game); white-space: nowrap; }
+.nights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.nights > div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.nights ol { margin: 0; padding-left: 1.6em; display: grid; gap: 6px; }
+.nights li::marker { font-family: var(--font-game); color: var(--amber); }
+.nights b { font-family: var(--font-game); font-weight: 400; color: var(--ink); }
+.snd { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.snd ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.pads { display: flex; flex-wrap: wrap; gap: 8px; }
+.pads button { font-family: var(--font-game); font-size: 0.95rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 8px 12px; min-height: 44px; cursor: pointer; }
+.pads button.big { background: var(--amber); color: var(--night); border-color: #9a5a12; }
+.pads button[aria-pressed="true"] { background: var(--ink); color: var(--night); }
+.lineage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.lineage div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.lineage ul { margin: 0; padding-left: 1.1em; display: grid; gap: 5px; font-size: 0.95rem; }
+footer { border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.875rem; color: var(--dim); display: grid; gap: 6px; }
+footer a { color: var(--sky); }
+@media (max-width: 760px) { .snd { grid-template-columns: minmax(0, 1fr); } .actions { justify-items: start; } }
+@media (prefers-reduced-motion: reduce) { button.primary:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="kicker">Concept sheet, v0.3 · picks applied</p>
+      <h1>Hot Air Hopper</h1>
+      <p class="pitch">It's festival day in a little harbour town, and the only taxi is a hot-air balloon. Fire the burner to climb, nudge the side fans to steer, drop the landing legs and set the basket down on numbered rooftops. Fares hail you and tip less the longer they ride. When the last fare of a shift asks to go up, the clouds part and you take them through.</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="copy-picks" type="button">Copy my picks</button>
+      <span id="copy-status" role="status"></span>
+      <textarea id="picks-text" hidden readonly aria-label="Your picks as JSON"></textarea>
+    </div>
+  </header>
+
+  <section class="screen-block" aria-label="Live mockup">
+    <div class="bezel"><canvas id="screen" width="1664" height="912" tabindex="0" aria-label="Hot Air Hopper live mockup. A demo plays until you click it; then arrows or WASD fly, Space lowers the landing legs."></canvas></div>
+    <div class="bar">
+      <div class="seg-wrap"><span>Shift</span><span class="seg" id="seg-shift"><button type="button" data-shift="0">1 Harbour Wall · morning</button><button type="button" data-shift="1">5 Lighthouse Point · afternoon</button><button type="button" data-shift="2">11 Firework Pier · evening</button></span></div>
+      <button class="primary" id="demo-btn" type="button">Watch the demo</button>
+      <span id="mode-status" role="status"></span>
+    </div>
+    <div class="quick">
+      <p><kbd>&uarr;</kbd>/<kbd>W</kbd> burner · <kbd>&larr;</kbd><kbd>&rarr;</kbd>/<kbd>A</kbd><kbd>D</kbd> side fans · <kbd>&darr;</kbd>/<kbd>S</kbd> vent · <kbd>Space</kbd> legs up or down</p>
+      <p><kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>Esc</kbd> back to the demo. A controller works when the file is opened locally (the viewer blocks it).</p>
+      <p>Touch: drag anywhere on the left to steer; tap the right side for the legs.</p>
+      <p>The mockup runs at the game's real 416&times;228. Sprites are pixel art at 4&times;; the town and sky are painted at full resolution. A shift here needs 3 fares, not the game's 6. Sound starts on your first click.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="philo-h">
+    <h2 id="philo-h">How it plays for everyone</h2>
+    <div class="philo">
+      <div><strong>A beginner</strong><p>Drops the legs early (the fans go gentle and the balloon slows), sinks onto big roofs, takes tourists, and refuels when the gas gauge blinks. Every shift can be finished this way.</p></div>
+      <div><strong>An expert</strong><p>Flies legs-up and fast, feathers the burner so the heat peaks just above the roof, drops the legs a breath before touchdown, takes couriers and coins, and keeps a &times;4 streak alive.</p></div>
+      <div><strong>Risk and reward</strong><p>Speed keeps the tip high, but a hard landing eats it. Couriers pay triple and drain three times as fast. Bakers pay for gentleness. Coins hang beside the hazards.</p></div>
+      <div><strong>What it forgives</strong><p>A scrape costs a patch, not a balloon. An empty tank still gives weak lift instead of dropping you. Fares parachute home if you pop. The clock ends a shift without costing a balloon.</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="rules-h">
+    <h2 id="rules-h">The rules, short</h2>
+    <div class="rules">
+      <div><strong>Hail</strong><p>A fare appears on a numbered roof and calls "Taxi!". Land on that roof with the legs down and they climb in; a bubble shows where they're going: &#9312;, &#9313;, &#9314;, or &uarr; for up through the clouds.</p></div>
+      <div><strong>A slow burner</strong><p>The burner heats the envelope, so lift builds a moment after you press and fades a moment after you let go. You can warm it up on the roof before you leave.</p></div>
+      <div><strong>Fare and tip</strong><p>Every fare pays 10 coins plus a tip that drains for every second they ride. The landing at the other end multiplies the tip.</p></div>
+      <div><strong>Land on legs</strong><p>Legs down: the side fans drop to a gentle trim and the air holds you back. Touch down with the legs up and the basket bumps.</p></div>
+      <div><strong>Streak</strong><p>Each fare delivered without a bump raises the tip multiplier: &times;2 after 2, &times;3 after 4, &times;4 after 6.</p></div>
+      <div><strong>Gas</strong><p>The burner's pilot light uses gas the whole time you're up, about 65 seconds' worth. Land on the GAS stand to refill: 1 coin for 5 gas. Run dry and the burner only gives weak lift.</p></div>
+      <div><strong>Up, please</strong><p>After six fares (three in the mockup), the last fare wants to go up. The clouds part; fly through the gap to clear the shift, with a bonus for the gas and time you have left.</p></div>
+      <div><strong>The town clock</strong><p>The thin line under the top bar is the clock. When it fills, the clock strikes and the shift ends; any fares still waiting walk home.</p></div>
+      <div><strong>Balloons</strong><p>Three balloons, three patches each. A sewing kit mends one. A hit with no patches left, or flying into anything at full tilt, pops the balloon. An extra balloon every 500 coins.</p></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Touchdown</th><th>Falling at</th><th>Tip</th><th>Also</th></tr></thead>
+      <tbody>
+        <tr><td class="k">FEATHER</td><td>under 22 px/s</td><td>&times;1.5 (baker &times;2)</td><td>Streak +1, sparkle</td></tr>
+        <tr><td class="k">SOFT</td><td>under 45</td><td>&times;1</td><td>Streak +1</td></tr>
+        <tr><td class="k">BUMP</td><td>under 75</td><td>&times;0.75 (the cake squashes)</td><td>Streak resets</td></tr>
+        <tr><td class="k">HARD</td><td>75 or more</td><td>no landing</td><td>Patch &minus;1, you bounce</td></tr>
+        <tr><td class="k">POP</td><td>115 or more into anything</td><td>fare lost</td><td>Lose a balloon; the fare parachutes home</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">While the legs are down, chevrons beside the basket show how fast you're falling: one for a feather, two for soft, three for a bump, three and a ! for hard. They work by shape, not colour.</p>
+  </section>
+
+  <section class="section" aria-labelledby="cast-h">
+    <h2 id="cast-h">The balloon and the fares</h2>
+    <p class="intro">Click a candidate to try it in the mockup. Each fare also carries a badge drawn by shape (none, a double chevron, a wave), so you can tell them apart without colour.</p>
+    <div class="grid" id="cast-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="hz-h">
+    <h2 id="hz-h">Hazards</h2>
+    <p class="intro">Everything that can hurt you warns first or moves slowly. Touching a hazard is a scrape (patch &minus;1), never an instant pop. Anything that flies in from off screen shows a blinking arrow at the edge first.</p>
+    <div class="grid" id="hz-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="pl-h">
+    <h2 id="pl-h">Pickups and places</h2>
+    <p class="intro">Rooftops, towers, piers, the town, the sea and the sky are painted in code. These three are sprites.</p>
+    <div class="grid" id="pl-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="ctl-h">
+    <h2 id="ctl-h">Controls</h2>
+    <p class="intro">One stick and one button. Up fires the burner, the sides spin the fans, down opens the vent, and the button raises or lowers the legs. The skill is in when you drop them.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Action</th><th>Keyboard + mouse</th><th>Controller</th><th>Touch</th></tr></thead>
+      <tbody>
+        <tr><td>Burner (lift)</td><td><kbd>&uarr;</kbd> or <kbd>W</kbd></td><td>Stick or D-pad up</td><td>Floating stick (left thumb), up</td></tr>
+        <tr><td>Side fans</td><td><kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>A</kbd><kbd>D</kbd></td><td>Stick or D-pad</td><td>Stick left or right</td></tr>
+        <tr><td>Vent (sink)</td><td><kbd>&darr;</kbd> or <kbd>S</kbd></td><td>Stick or D-pad down</td><td>Stick down</td></tr>
+        <tr><td>Legs up/down</td><td><kbd>Space</kbd> or <kbd>X</kbd></td><td>A</td><td>LEGS button (right thumb), or a tap anywhere on the right</td></tr>
+        <tr><td>Pause</td><td><kbd>P</kbd></td><td>Start</td><td>II, top right</td></tr>
+        <tr><td>Sound</td><td><kbd>M</kbd> or the speaker</td><td>The speaker on the pause panel</td><td>Speaker, top right</td></tr>
+        <tr><td>Menus</td><td>Click, or <kbd>Enter</kbd></td><td>A or Start</td><td>Tap</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="section" aria-labelledby="sh-h">
+    <h2 id="sh-h">Twelve shifts over one festival day</h2>
+    <p class="intro">Each shift is one screen with its own trick, and the light moves from morning through afternoon to the evening fireworks, as the original's morning, day and night shifts did. The layouts and tricks are new; only the idea of a trick per screen comes from the original.</p>
+    <div class="nights">
+      <div><h3>Morning · The Harbour</h3><ol>
+        <li><b>Harbour Wall.</b> Two kites sway over the sea wall and a gull works the quay. Learn to land.</li>
+        <li><b>Fish Market.</b> Gulls circle the stalls and dive at anything shiny.</li>
+        <li><b>Washing Lines.</b> Sheets flap on lines between the houses, and a gust shakes them.</li>
+        <li><b>Ferry Slip.</b> One roof is the ferry's deck, bobbing in and out of the slip.</li>
+      </ol></div>
+      <div><h3>Afternoon · The Point</h3><ol start="5">
+        <li><b>Lighthouse Point.</b> A biplane crosses on its lane; the lighthouse stands in the middle.</li>
+        <li><b>Sandcastle Beach.</b> Kites on the sand, and the tide covers the low roof.</li>
+        <li><b>Windmill Hill.</b> Windmill sails sweep slowly through the middle.</li>
+        <li><b>Air Show.</b> Two stunt planes loop on a beat, trailing smoke you can see through.</li>
+      </ol></div>
+      <div><h3>Evening · The Festival</h3><ol start="9">
+        <li><b>Promenade.</b> Geese fly home in a V as the lights come on.</li>
+        <li><b>Big Wheel.</b> Two roofs are cabins on the turning big wheel.</li>
+        <li><b>Firework Pier.</b> Rockets fizz, then shoot straight up. Geese cross overhead.</li>
+        <li><b>Grand Finale.</b> Everything at once, and the last gap opens into the fireworks.</li>
+      </ol></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="snd-h">
+    <h2 id="snd-h">Sound and music: the basket radio</h2>
+    <div class="snd">
+      <div>
+        <ul>
+          <li><strong>A breezy lounge band,</strong> as if the basket has a radio on: Rhodes chords, walking bass, brushed drums and vibes. 96&ndash;116 BPM and swung, composed for this game and played live by Web Audio.</li>
+          <li><strong>A mood for each time of day.</strong> Morning is an easy bossa in B&#9837; at 104, afternoon an up-tempo swing in E&#9837; at 116, and evening a slow ballad in A&#9837; at 96.</li>
+          <li><strong>The music follows the flight.</strong> On final approach with the legs down, the drums hush to a whisper so you can hear yourself land. A shaker creeps in when a tip is running low. The vibes take the tune while your streak is &times;2 or better.</li>
+          <li><strong>The balloon tells you what it's doing.</strong> The burner roars while you hold it, and the fans whirr.</li>
+          <li><strong>Everything in key.</strong> Coins, chimes and stingers use the current chord. Warnings (the biplane's drone, the geese honking, a rocket's fizz, the low-gas beep) are buzzes, honks and high beeps that cut through the band.</li>
+          <li><strong>Fares babble.</strong> Tourists chatter at an easy pace, couriers fast and clipped, bakers low and slow. A bubble always says the words, so no one needs the sound.</li>
+          <li><strong>Stingers</strong> for a fare paid, the clouds parting, a shift cleared, the clock striking, game over and a new high score. <kbd>M</kbd> or the speaker mutes all of it, and the page remembers.</li>
+        </ul>
+      </div>
+      <div class="pads" id="snd-pads">
+        <button type="button" class="big" data-snd="theme" aria-pressed="false">Play the theme</button>
+        <button type="button" data-snd="hail">Hail: "Taxi!"</button>
+        <button type="button" data-snd="dest">"&#9313;, please"</button>
+        <button type="button" data-snd="burner">Burner</button>
+        <button type="button" data-snd="gear">Legs down</button>
+        <button type="button" data-snd="feather">Feather landing</button>
+        <button type="button" data-snd="soft">Soft landing</button>
+        <button type="button" data-snd="paid">Fare paid</button>
+        <button type="button" data-snd="coin">Coin</button>
+        <button type="button" data-snd="patch">Sewing kit</button>
+        <button type="button" data-snd="scrape">Scrape</button>
+        <button type="button" data-snd="drone">Biplane</button>
+        <button type="button" data-snd="honk">Geese</button>
+        <button type="button" data-snd="fizz">Rocket fizz</button>
+        <button type="button" data-snd="lowgas">Low gas</button>
+        <button type="button" data-snd="gate">Clouds part</button>
+        <button type="button" data-snd="clock">Clock strikes</button>
+        <button type="button" data-snd="wreck">Pop!</button>
+        <button type="button" data-snd="clear">Shift clear</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="lin-h">
+    <h2 id="lin-h">From the original</h2>
+    <div class="lineage">
+      <div><h3>Kept</h3><ul>
+        <li>Lift-and-gravity flight on one fixed screen</li>
+        <li>Landing gear that changes how the craft handles</li>
+        <li>Numbered pads, a hail, then the destination</li>
+        <li>A tip that drains while the fare rides</li>
+        <li>Fuel that burns by time aloft; refuelling costs money</li>
+        <li>The last fare asks to go up and leaves through the top</li>
+        <li>A different trick on every screen</li>
+        <li>Shifts by time of day</li>
+      </ul></div>
+      <div><h3>Changed</h3><ul>
+        <li>Instant thrust: now the burner heats and cools, so lift lags a moment</li>
+        <li>Any wall touch was a crash: now it costs a patch, and only full-tilt impacts pop the balloon</li>
+        <li>A hard landing was a crash: now landings are graded</li>
+        <li>Lowering the gear cut off side thrust: now it trims it</li>
+        <li>Running dry dropped you: now the burner gives weak lift</li>
+        <li>Clipping a passenger cost a fare: now they duck (2 coins and a "Hey!")</li>
+      </ul></div>
+      <div><h3>Added</h3><ul>
+        <li>Three kinds of fare to choose between, two waiting at once</li>
+        <li>The streak multiplier</li>
+        <li>Coins placed beside hazards</li>
+        <li>Descent chevrons, edge arrows and other warnings before harm</li>
+        <li>The town clock as a gentle shift timer</li>
+        <li>Music that reacts to the landing</li>
+      </ul></div>
+      <div><h3>Dropped</h3><ul>
+        <li>Sampled speech: babble plus speech bubbles instead, so nothing is recorded or copied and every line is readable</li>
+        <li>Random shift order (maybe later, as a mode)</li>
+        <li>The bonus world built from other games' characters</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Sprites: <a href="https://huggingface.co/spaces/cfahlgren1/pixel-search" target="_blank" rel="noopener">Pixel Search</a> catalog of <a href="https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m" target="_blank" rel="noopener">Angais/pixel-art-atlas-1.4m</a>, CC0, AI-generated. The number under each sprite is its catalog id.</span>
+    <span>Fonts: Mochiy Pop One, DotGothic16 and Nunito (SIL OFL). Music and sound composed in code for this game. Inspired by the mechanics of Space Taxi (John F. Kutcher, Muse Software, 1984); not affiliated with or endorsed by its rights holders.</span>
+  </footer>
+</div>
+
+<script>
+{
+const SPRITES = /*SPRITES*/{};
+
+// ===================================================================================================================
+// Sheet: cards and picks
+const CAST = [
+  { slot: "balloon", name: "The Hopper", chips: ["you", "3 patches", "gas ~65 s"], ghost: true, text: "A festival balloon with a wicker basket. Up fires the burner, the sides spin two little fans, down opens the vent. One button drops the landing legs, which take their colour from the basket of whichever sprite you pick." },
+  { slot: "tourist", name: "Tourist", chips: ["10 + tip 30", "drains 1/s"], text: "The everyday fare. Patient, snapping photos, happy with any landing that isn't a bump." },
+  { slot: "courier", name: "Courier", chips: ["10 + tip 90", "drains 3/s", "badge »"], text: "In a hurry with a parcel. Pays three times a tourist's tip if you're quick, and nothing if you dawdle. Often waits on the far side from an easy tourist, so you have to choose." },
+  { slot: "baker", name: "Baker", chips: ["10 + tip 50", "drains 1/s", "badge ≈"], text: "Carrying a cake to the festival. Any scrape or bump squashes it, and the whole tip with it; a feather landing doubles the tip. Kind to beginners who fly gently." },
+];
+const HAZ = [
+  { slot: "gull", name: "Gull", chips: ["scrape"], text: "Works a beat over the rooftops, dipping as it flaps. Wait for it to pass, or slip under it." },
+  { slot: "goose", name: "Geese", chips: ["scrape", "honk first"], text: "A V of three crosses the screen slowly. They honk, and an arrow blinks at the edge where they'll come in, 1.4 s before they arrive." },
+  { slot: "plane", name: "Biplane", chips: ["scrape", "warns 1.5 s"], text: "Crosses fast on a fixed lane. Its engine drones and an arrow blinks at the edge 1.5 s before it arrives. Wait above or below the lane." },
+  { slot: "rocket", name: "Firework", chips: ["scrape", "warns 1.2 s"], text: "Evening shifts only. Fizzes on its launcher with a ! and a dotted column for 1.2 s, then shoots straight up and bursts in a ring." },
+  { slot: "kite", name: "Kite", chips: ["scrape"], text: "Tied to a roof or the beach and swaying on its string. The string is drawn, so you can see how far it reaches." },
+];
+const PLACES = [
+  { slot: "coin", name: "Lucky coin", chips: ["+5"], ghost: true, text: "Hung where it's risky: beside a kite, in a plane's lane, on a gull's beat." },
+  { slot: "patch", name: "Sewing kit", chips: ["patch +1"], ghost: true, text: "Mends one patch. One or two per shift." },
+  { slot: "gas", name: "Gas stand", chips: ["refuel", "1 coin per 5 gas"], ghost: true, text: "Land here to refill. Its sign says GAS, and this tank stands on its roof." },
+];
+
+const KEY = "hot-air-hopper-picks";
+const picks = {};
+for (const slot in SPRITES) picks[slot] = SPRITES[slot][0]?.id;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  for (const slot in saved.picks || {}) if (SPRITES[slot]?.some((s) => s.id === saved.picks[slot])) picks[slot] = saved.picks[slot];
+} catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ picks })); } catch (e) {} }
+
+const images = {}, whites = {};
+for (const slot in SPRITES) for (const s of SPRITES[slot]) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    whites[s.id] = c;
+  };
+  img.src = s.src; images[s.id] = img;
+}
+const entry = (slot) => SPRITES[slot]?.find((s) => s.id === picks[slot]);
+
+function card({ slot, name, chips = [], ghost, text }) {
+  const c = document.createElement("article");
+  c.className = "card";
+  const head = document.createElement("div"); head.className = "card-head";
+  const hero = document.createElement("img"); hero.className = "hero-sprite"; hero.alt = name; hero.dataset.hero = slot;
+  const title = document.createElement("div"); title.className = "card-title";
+  const h = document.createElement("h3"); h.textContent = name; title.append(h);
+  const row = document.createElement("div"); row.className = "chips";
+  chips.forEach((t, i) => { const chip = document.createElement("span"); chip.className = ghost && i === 0 ? "chip ghost" : (t === "scrape" ? "chip warn" : "chip"); chip.textContent = t; row.append(chip); });
+  title.append(row);
+  const meta = document.createElement("span"); meta.className = "meta"; meta.dataset.meta = slot; title.append(meta);
+  head.append(hero, title); c.append(head);
+  const p = document.createElement("p"); p.textContent = text; c.append(p);
+  const box = document.createElement("div"); box.className = "cands";
+  for (const s of SPRITES[slot] || []) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cand"; b.dataset.slot = slot; b.dataset.id = s.id;
+    b.title = `${s.subject} · #${s.id}`; b.setAttribute("aria-label", `${s.subject}, catalog ${s.id}`);
+    const img = document.createElement("img"); img.src = s.src; img.alt = "";
+    b.append(img); box.append(b);
+  }
+  c.append(box);
+  return c;
+}
+for (const s of CAST) document.getElementById("cast-grid").append(card(s));
+for (const s of HAZ) document.getElementById("hz-grid").append(card(s));
+for (const s of PLACES) document.getElementById("pl-grid").append(card(s));
+
+function refreshCards() {
+  document.querySelectorAll("[data-hero]").forEach((img) => { const e = entry(img.dataset.hero); if (e) img.src = e.src; });
+  document.querySelectorAll("[data-meta]").forEach((m) => { const s = entry(m.dataset.meta); if (s) m.textContent = `${s.subject} · #${s.id}`; });
+  document.querySelectorAll(".cand").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.id) === picks[b.dataset.slot])));
+  document.querySelectorAll("[data-shift]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.shift) === S.li)));
+}
+document.getElementById("copy-picks").addEventListener("click", () => {
+  const json = JSON.stringify({ ...picks }, null, 2);
+  const status = document.getElementById("copy-status");
+  const area = document.getElementById("picks-text");
+  const fallback = () => { area.value = json; area.hidden = false; area.focus(); area.select(); status.textContent = "Copy the selected text below."; };
+  try { navigator.clipboard.writeText(json).then(() => { area.hidden = true; status.textContent = "Copied. Paste it back to Claude."; }, fallback); } catch (e) { fallback(); }
+});
+
+// ===================================================================================================================
+// The mockup: config
+const GW = 416, GH = 228, Z = 4, BAR = 13;
+const CFG = {
+  g: 62, lift: 160, heatUp: 0.16, heatDown: 0.3, side: 112, sideTrim: 42, down: 45, dragUp: 0.35, dragGear: 0.9, vmax: 150,
+  feather: 22, soft: 45, bump: 75, wreck: 115, scrapeMin: 18,
+  hull: 3, lives: 3, gasMax: 100, gasBurn: 1.5, gasFill: 32, gasPerCoin: 5, gutter: 0.55, invuln: 1.2,
+  day: 150, quota: 3, base: 10, extraEvery: 500, patience: 24,
+};
+const HW = 7, TOPO = 8, BOTO = 8, GEARO = 3;
+const KINDS = {
+  tourist: { name: "TOURIST", tip: 30, drain: 1, pitch: 330, rate: 1.0 },
+  courier: { name: "COURIER", tip: 90, drain: 3, pitch: 420, rate: 1.5, badge: "fast" },
+  baker: { name: "BAKER", tip: 50, drain: 1, pitch: 210, rate: 0.75, badge: "fragile", fragile: true },
+};
+const GATE = { x0: 188, x1: 228 };
+const GEESE = [[0, 0], [12, -6], [12, 6]];
+const LAYOUTS = [
+  { n: 1, name: "HARBOUR WALL", tod: "morning", cruise: 52, ground: "quay", music: { tr: 0, bpm: 104 }, kinds: ["tourist", "tourist", "baker"], maxWait: 1,
+    blocks: [
+      { x: 14, y: 176, w: 70, h: 36, pad: 1, style: "house" }, { x: 150, y: 140, w: 56, h: 72, pad: 2, style: "house" },
+      { x: 318, y: 110, w: 84, h: 102, pad: 3, style: "house" }, { x: 238, y: 186, w: 44, h: 26, pad: 0, style: "kiosk" },
+      { x: 100, y: 96, w: 14, h: 116, style: "beacon" },
+    ],
+    strings: [[2, 70, 100, 98], [114, 98, 150, 142], [206, 142, 318, 112], [402, 112, 414, 92]],
+    hazards: [{ type: "kite", cx: 216, cy: 100, rx: 18, ry: 7, w: 0.9, ax: 262, ay: 186 }, { type: "kite", cx: 290, cy: 150, rx: 6, ry: 14, w: 1.2, ax: 300, ay: 212 }, { type: "gull", x0: 20, x1: 90, y: 88, sp: 26 }],
+    coins: [[124, 72], [298, 122], [44, 118]], patches: [[232, 152]] },
+  { n: 5, name: "LIGHTHOUSE POINT", tod: "afternoon", cruise: 48, ground: "beach", music: { tr: 5, bpm: 116 }, kinds: ["tourist", "courier", "tourist"], maxWait: 2,
+    blocks: [
+      { x: 18, y: 168, w: 54, h: 44, pad: 1, style: "house" }, { x: 176, y: 124, w: 50, h: 88, pad: 2, style: "house" },
+      { x: 340, y: 146, w: 62, h: 66, pad: 3, style: "house" }, { x: 112, y: 80, w: 20, h: 132, style: "lighthouse" },
+      { x: 278, y: 100, w: 36, h: 6, pad: 0, style: "deck" }, { x: 292, y: 106, w: 8, h: 106, style: "mast" },
+    ],
+    strings: [[2, 64, 112, 88], [226, 126, 278, 102], [314, 102, 414, 82]],
+    hazards: [{ type: "plane", y: 70, sp: 130, period: 7, off: 3 }, { type: "gull", x0: 236, x1: 282, y: 160, sp: 22 }],
+    coins: [[150, 70], [258, 158], [384, 112]], patches: [[62, 120]] },
+  { n: 11, name: "FIREWORK PIER", tod: "evening", cruise: 44, ground: "water", music: { tr: -2, bpm: 96 }, kinds: ["tourist", "courier", "baker"], maxWait: 2,
+    blocks: [
+      { x: 0, y: 198, w: 416, h: 30, style: "pier" }, { x: 20, y: 170, w: 50, h: 28, pad: 1, style: "house" },
+      { x: 176, y: 120, w: 48, h: 78, pad: 2, style: "house" }, { x: 344, y: 150, w: 56, h: 48, pad: 3, style: "house" },
+      { x: 290, y: 104, w: 36, h: 6, pad: 0, style: "deck" }, { x: 304, y: 110, w: 8, h: 88, style: "mast" },
+    ],
+    strings: [[2, 60, 176, 122], [224, 122, 290, 104], [326, 104, 414, 80]],
+    hazards: [{ type: "rocket", x: 112, base: 198, top: 30, period: 5.2, off: 0.5 }, { type: "rocket", x: 262, base: 198, top: 30, period: 6, off: 3.3 }, { type: "geese", y: 70, sp: 40, period: 9, off: 2 }],
+    coins: [[112, 126], [262, 60], [384, 112]], patches: [[140, 92]] },
+];
+// One palette per time of day. Every two-tone pattern (awnings, bunting, the beacon's bands) pairs a light colour with a dark one.
+const PALS = {
+  morning: { label: "Morning", hz: 150, sky: ["#7c8dd0", "#b3a7dc", "#eeb6c6", "#ffd9b6"], stars: 0,
+    sun: { x: 66, y: 116, r: 11, col: "#fff4d8", glow: "#ffd6ae" }, rays: 0.05,
+    sea: ["#b3b1dc", "#7f8bc8"], seaHi: "#fff2e4", far: "#9d97c9", haze: "#efd1dc",
+    cloud: "#ffeef0", cloudSh: "#c4abd5", cloudLt: "#ffffff", rim: "#ffd8c0",
+    houses: ["#f7dccd", "#d7e3f2", "#f9ecc6", "#e5d3ee", "#d3eadb", "#f5c9b9"], pads: ["#f2b49c", "#a9c4ec", "#f4d27e", "#c9a4de"], roof: "#c9735e", stone: "#ece0dc", stoneDk: "#a996ad",
+    shutter: ["#5f7fb8", "#5a9a80", "#b85a5a", "#8a6fb0"], glass: "#6b78ad", glassLt: "#d2dbf6", lit: 0, shade: "#463a7a",
+    wood: "#9a6a55", woodDk: "#5e3f48", plank: "#d1a57c", plankLt: "#f4d7b0", awA: "#fff7ec", awB: "#c95a62",
+    ground: "#b7a8c2", groundDk: "#8a7aa0", groundLt: "#ddd0dc", string: "#6c5a80", flagA: "#fff7ec", flagB: "#4f4a8c", bulbs: 0,
+    hud: "rgba(30,24,60,0.82)", ink: "#fff7ec", dim: "#d6cde8", plate: "#fff7ec", plateInk: "#2a2448", clock: "#ffd9a0", accent: "#ffb547", glow: "#ffb547", vig: "rgba(70,40,100,0.30)" },
+  afternoon: { label: "Afternoon", hz: 154, sky: ["#3d82d2", "#68aee9", "#a5d5f5", "#e2f4ff"], stars: 0,
+    sun: { x: 346, y: 50, r: 9, col: "#fffbea", glow: "#fff6d0" }, rays: 0,
+    sea: ["#4fa2da", "#2c74b8"], seaHi: "#ffffff", far: "#7aa6cf", haze: "#d3eaf7",
+    cloud: "#ffffff", cloudSh: "#b6cde6", cloudLt: "#ffffff", rim: "#ffffff",
+    houses: ["#fff3df", "#ffd8a3", "#a9dbeb", "#f6b3a4", "#cfe6a8", "#f2e08f"], pads: ["#ffc483", "#f59c8c", "#ffe27e", "#8fd3e4"], roof: "#d65a3c", stone: "#f3ecdc", stoneDk: "#b7a990",
+    shutter: ["#2f6fb0", "#2f8f6a", "#b8453f", "#d89a2a"], glass: "#3f6f9f", glassLt: "#c4e6ff", lit: 0, shade: "#2c4f80",
+    wood: "#a26a44", woodDk: "#62402e", plank: "#dcaa72", plankLt: "#ffe1b0", awA: "#ffffff", awB: "#2f6fb0",
+    ground: "#f1d9a6", groundDk: "#d2b07a", groundLt: "#fff2cc", string: "#4a5a78", flagA: "#ffffff", flagB: "#b8453f", bulbs: 0,
+    hud: "rgba(14,32,62,0.82)", ink: "#fffaf0", dim: "#cadcf0", plate: "#fffaf0", plateInk: "#1c2a48", clock: "#ffe39a", accent: "#ffb547", glow: "#ffb547", vig: "rgba(20,50,90,0.20)" },
+  evening: { label: "Evening", hz: 152, sky: ["#1c1a46", "#46296a", "#a9437a", "#ec8454", "#ffc070"], stars: 1,
+    sun: { x: 300, y: 149, r: 16, col: "#ffd27a", glow: "#ff9a58" }, rays: 0.06,
+    sea: ["#7a4466", "#211d44"], seaHi: "#ffc684", far: "#3c2a58", haze: "#b85f78",
+    cloud: "#e797a0", cloudSh: "#5a386c", cloudLt: "#ffd0a2", rim: "#ffb070",
+    houses: ["#8e5e74", "#6e5c8a", "#9c6c6c", "#7a6a90", "#907c6c", "#6a5a7c"], pads: ["#c77a6e", "#8a72b8", "#c4925e", "#6a92b0"], roof: "#7a3a4a", stone: "#a6808e", stoneDk: "#4a3450",
+    shutter: ["#3a4a7a", "#3a6a5a", "#7a3a3a", "#5a3a7a"], glass: "#2a2448", glassLt: "#ffd68a", lit: 0.65, shade: "#1e1640",
+    wood: "#5e3c46", woodDk: "#2e1e2c", plank: "#a87a5c", plankLt: "#e8b47c", awA: "#f6e2c8", awB: "#7a2a3c",
+    ground: "#2a2348", groundDk: "#1a1532", groundLt: "#4a3a66", string: "#2e2440", flagA: "#ffe2b8", flagB: "#3a2a5a", bulbs: 1,
+    hud: "rgba(14,10,32,0.84)", ink: "#fff1dc", dim: "#d8c4da", plate: "#fff1dc", plateInk: "#2a1430", clock: "#ffcf9a", accent: "#ffb547", glow: "#ffb547", vig: "rgba(10,5,30,0.45)" },
+};
+const FG = "'DotGothic16', 'Courier New', monospace", FT = "'Mochiy Pop One', system-ui, sans-serif";
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const CIRC = ["", "①", "②", "③"];
+const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const rgba = (c, a) => `rgba(${hex(c).join(",")},${a})`;
+
+// ===================================================================================================================
+// State
+const S = { li: 0, L: null, t: 0, f: null, pax: [], hz: [], coins: [], patches: [], parts: [], floats: [], banner: null, carry: null,
+  coinsTotal: 0, lives: CFG.lives, nextExtra: CFG.extraEvery, spawned: 0, upSpawned: false, gateOpen: false, gateT: 0, clock: 0, nextSpawn: 1.2,
+  streak: 0, shake: 0, flash: 0, endT: 0, endKind: "", mode: "demo", paused: false, idle: 0, respawn: 0, gameOverT: 0, hintT: 0, device: "keys" };
+let blocks = [], pads = {};
+const PAL = () => PALS[S.L.tod];
+
+function padOf(id) { return pads[id]; }
+function loadLayout(i, freshRun) {
+  S.li = (i + LAYOUTS.length) % LAYOUTS.length; S.L = LAYOUTS[S.li];
+  blocks = S.L.blocks.map((b) => ({ ...b }));
+  blocks.push({ x: -20, y: 0, w: 22, h: GH, style: "edge" }, { x: GW - 2, y: 0, w: 22, h: GH, style: "edge" });
+  if (S.L.ground !== "water") blocks.push({ x: 0, y: 212, w: GW, h: 30, style: "ground" });
+  blocks.push({ x: 0, y: -20, w: GATE.x0, h: 42, style: "cloud" }, { x: GATE.x1, y: -20, w: GW - GATE.x1, h: 42, style: "cloud" }, { x: GATE.x0, y: -20, w: GATE.x1 - GATE.x0, h: 42, style: "gate", gate: true });
+  pads = {};
+  for (const b of blocks) if (b.pad !== undefined) pads[b.pad] = { id: b.pad, block: b, x0: b.x, x1: b.x + b.w, y: b.y, cx: b.x + b.w / 2 };
+  S.hz = S.L.hazards.map((h) => ({ ...h, x: h.cx ?? h.x ?? h.x0 ?? -40, y: h.cy ?? h.y, y0: h.y, lane: h.y, vx: 0, vy: 0, ph: Math.random() * 6, state: "idle", st: 0, dir: 1, next: 1 }));
+  for (const h of S.hz) { if (h.type === "rocket") { h.st = h.off; h.y = h.base - 6; } if (h.type === "plane" || h.type === "geese") h.st = h.off; }
+  S.coins = S.L.coins.map(([x, y]) => ({ x, y })); S.patches = S.L.patches.map(([x, y]) => ({ x, y }));
+  S.pax = []; S.carry = null; S.parts = []; S.floats = []; S.spawned = 0; S.upSpawned = false; S.gateOpen = false; S.gateT = 0; S.clock = 0; S.nextSpawn = 1.2; S.endT = 0;
+  S.banner = { text: `SHIFT ${S.L.n} · ${S.L.name}`, sub: PAL().label, t: 2.4 };
+  if (freshRun) { S.coinsTotal = 0; S.lives = CFG.lives; S.nextExtra = CFG.extraEvery; S.streak = 0; }
+  spawnBalloon(freshRun);
+  bake();
+  if (typeof refreshCards === "function") refreshCards();
+}
+function spawnBalloon(full) {
+  const p = padOf(1);
+  const old = S.f;
+  S.f = { x: p.cx, y: p.y - BOTO - GEARO, vx: 0, vy: 0, heat: 0, gear: true, landed: true, on: p.block, hull: CFG.hull, gas: full || !old ? CFG.gasMax : Math.max(old.gas, 60), alive: true, inv: full ? 0 : 2, flash: 0, lifting: false, apDesc: false, apStyle: 12, puffT: 0, lastGrade: "" };
+}
+
+// ===================================================================================================================
+// Fares
+function spawnFare(up) {
+  const busy = new Set(S.pax.filter((p) => p.state !== "leave").map((p) => p.pad));
+  const onPad = S.f.landed && S.f.on && S.f.on.pad;
+  const choices = [1, 2, 3].filter((id) => !busy.has(id) && id !== onPad);
+  if (!choices.length) return false;
+  const pad = pick(choices), P = padOf(pad);
+  const kind = up ? pick(["tourist", "baker", "courier"]) : pick(S.L.kinds);
+  const dests = [1, 2, 3].filter((d) => d !== pad);
+  const side = Math.random() < 0.5 ? 1 : -1;
+  const x = clamp(P.cx + side * (P.x1 - P.x0) * 0.32, P.x0 + 7, P.x1 - 7);
+  S.pax.push({ kind, pad, x, y: P.y - 8, dest: up ? "UP" : pick(dests), state: "arrive", t: 0, wait: 0, tip: KINDS[kind].tip, say: null, duck: 0, hurt: false, alpha: 0 });
+  burst(x, P.y - 8, 10, ["#ffffff", PAL().glow], 30, 0.5, "ring");
+  return true;
+}
+function say(p, text, secs = 1.6) { p.say = { text, t: secs }; }
+function updateFares(dt) {
+  const f = S.f;
+  const waitingNow = S.pax.filter((p) => p.state === "wait" || p.state === "walk" || p.state === "arrive").length;
+  if (!S.upSpawned && S.endT <= 0) {
+    if (S.spawned >= CFG.quota) {
+      if (!waitingNow && !S.carry) { S.nextSpawn -= dt; if (S.nextSpawn <= 0 && spawnFare(true)) { S.upSpawned = true; S.nextSpawn = 1.5; } }
+    } else if (waitingNow < S.L.maxWait) {
+      S.nextSpawn -= dt;
+      if (S.nextSpawn <= 0) { if (spawnFare(false)) S.spawned++; S.nextSpawn = rand(2.2, 4.5); }
+    }
+  }
+  for (const p of S.pax) {
+    p.t += dt; if (p.say) { p.say.t -= dt; if (p.say.t <= 0) p.say = null; } if (p.duck > 0) p.duck -= dt;
+    const P = padOf(p.pad);
+    if (p.state === "arrive") { p.alpha = Math.min(1, p.t / 0.5); if (p.t > 0.5) { p.state = "wait"; p.t = 0; say(p, "Taxi!"); sfx.babble(p.kind, 2, false); } }
+    else if (p.state === "wait") {
+      p.wait += dt;
+      if (p.t > 4.5) { p.t = 0; say(p, p.dest === "UP" ? "Up, please!" : "Taxi!"); sfx.babble(p.kind, 2, false, 0.5); }
+      if (p.wait > CFG.patience && p.dest !== "UP") { p.state = "leave"; p.t = 0; say(p, "...", 1); S.spawned--; }
+      else if (p.wait > CFG.patience - 6 && p.dest !== "UP" && !p.say) say(p, "...", 0.8);
+      if (f.alive && f.landed && f.on === P.block && !S.carry) { p.state = "walk"; }
+      if (f.alive && !f.landed && Math.abs(f.x - p.x) < 10 && Math.abs(f.y - p.y) < 14 && Math.hypot(f.vx, f.vy) > 25 && p.duck <= 0) {
+        p.duck = 0.8; say(p, "Hey!"); sfx.babble(p.kind, 1, true); S.coinsTotal = Math.max(0, S.coinsTotal - 2); float(p.x, p.y - 12, "-2", PAL().dim);
+      }
+    } else if (p.state === "walk") {
+      if (!(f.alive && f.landed && f.on === P.block) || S.carry) { p.state = "wait"; continue; }
+      const dx = f.x - p.x; p.x += Math.sign(dx) * Math.min(Math.abs(dx), 30 * dt);
+      if (Math.abs(dx) < 2) board(p);
+    } else if (p.state === "leave") {
+      p.alpha -= dt * 1.2; p.x += (p.x < P.cx ? -1 : 1) * 16 * dt;
+    }
+  }
+  S.pax = S.pax.filter((p) => p.state !== "gone" && !(p.state === "leave" && p.alpha <= 0));
+}
+function board(p) {
+  p.state = "ride"; S.carry = p; p.tip = KINDS[p.kind].tip; p.hurt = false;
+  S.pax = S.pax.filter((q) => q !== p);
+  S.fbub = { text: p.dest === "UP" ? "Up, please!" : `${CIRC[p.dest]} please`, t: 2.4 };
+  sfx.babble(p.kind, 3, p.dest === "UP");
+  if (p.dest === "UP") { S.gateOpen = true; S.banner = { text: "UP, PLEASE!", t: 2 }; sfx.gate(); }
+}
+function deliver(grade) {
+  const p = S.carry, k = KINDS[p.kind];
+  let mul = grade === "FEATHER" ? (k.fragile ? 2 : 1.5) : grade === "SOFT" ? 1 : 0.75;
+  if (k.fragile && (grade === "BUMP" || p.hurt)) mul = 0;
+  if (grade === "BUMP" || p.hurt) S.streak = 0; else S.streak++;
+  const sm = streakMul();
+  const pay = CFG.base + Math.round(p.tip * mul) * sm;
+  addCoins(pay);
+  float(S.f.x, S.f.y - 18, `+${pay}${sm > 1 ? "  ×" + sm : ""}`, PAL().accent);
+  S.fbub = { text: "Thanks!", t: 1.4 };
+  sfx.babble(p.kind, 2, false); sfx.paid();
+  const P = padOf(p.dest);
+  S.pax.push({ ...p, state: "leave", x: S.f.x, y: P.y - 8, alpha: 1, t: 0, pad: p.dest, say: null });
+  S.carry = null;
+}
+const streakMul = () => Math.min(4, 1 + Math.floor(S.streak / 2));
+function addCoins(n) {
+  S.coinsTotal += n;
+  while (S.coinsTotal >= S.nextExtra) { S.nextExtra += CFG.extraEvery; S.lives++; float(S.f.x, S.f.y - 28, "EXTRA BALLOON", PAL().ink); sfx.patch(); }
+}
+
+// ===================================================================================================================
+// Balloon physics: the burner heats the envelope, so lift follows the button with a short lag
+function boxOf(f, x = f.x, y = f.y) { return { l: x - HW, r: x + HW, t: y - TOPO, b: y + BOTO + (f.gear ? GEARO : 0) }; }
+function overlaps(a, b) { return a.l < b.x + b.w && a.r > b.x && a.t < b.y + b.h && a.b > b.y; }
+const solid = (b) => !(b.gate && S.gateOpen);
+
+function updateBalloon(dt, inp) {
+  const f = S.f;
+  if (!f.alive) return;
+  if (f.inv > 0) f.inv -= dt; if (f.flash > 0) f.flash -= dt;
+  const gutter = f.gas <= 0;
+  const liftA = CFG.lift * (gutter ? CFG.gutter : 1);
+  f.lifting = !!inp.up;
+  f.heat += ((inp.up ? 1 : 0) - f.heat) * (1 - Math.exp(-dt / (inp.up ? CFG.heatUp : CFG.heatDown)));
+  if (f.landed) {
+    f.vx = 0; f.vy = 0;
+    if (f.heat * liftA > CFG.g + 6) { f.landed = false; f.on = null; f.vy = -12; }
+    else {
+      if (f.on && f.on.pad === 0 && f.gas < CFG.gasMax && S.coinsTotal > 0) {
+        const add = Math.min(CFG.gasFill * dt, CFG.gasMax - f.gas); f.gas += add; f.gasAcc = (f.gasAcc || 0) + add;
+        while (f.gasAcc >= CFG.gasPerCoin) { f.gasAcc -= CFG.gasPerCoin; S.coinsTotal = Math.max(0, S.coinsTotal - 1); }
+        f.glugT = (f.glugT || 0) - dt; if (f.glugT <= 0) { f.glugT = 0.32; sfx.glug(); }
+      } else if (f.on && f.on.pad === 0 && f.gas < 30 && S.coinsTotal <= 0) { f.gas = Math.min(30, f.gas + CFG.gasFill * dt); }
+      return;
+    }
+  }
+  let ax = 0, ay = CFG.g - f.heat * liftA;
+  if (inp.down) ay += CFG.down;
+  const sideA = f.gear ? CFG.sideTrim : CFG.side;
+  if (inp.left) ax -= sideA; if (inp.right) ax += sideA;
+  const drag = f.gear ? CFG.dragGear : CFG.dragUp;
+  f.vx += (ax - f.vx * drag) * dt; f.vy += (ay - f.vy * drag) * dt;
+  const sp = Math.hypot(f.vx, f.vy); if (sp > CFG.vmax) { f.vx *= CFG.vmax / sp; f.vy *= CFG.vmax / sp; }
+  f.gas = Math.max(0, f.gas - CFG.gasBurn * dt);
+  // particles: burner flame at the throat, fan wash at the sides, vent puffs at the crown
+  if (inp.up && Math.random() < (REDUCED ? 0.3 : 0.7)) part(f.x + rand(-1, 1), f.y + 2, rand(-4, 4), rand(-30, -14), gutter ? 0.12 : 0.18, gutter ? "#8a6a5a" : pick(["#fff2b0", PAL().glow, "#ff7a3d"]), 1, 0);
+  if ((inp.left || inp.right)) { f.puffT -= dt; if (f.puffT <= 0) { f.puffT = 0.11; const d = inp.left ? 1 : -1; part(f.x + d * 6, f.y + 6, d * 34, rand(-4, 4), 0.32, "#ffffff", 1, 0); sfx.puff(); } }
+  if (inp.down && Math.random() < 0.3) part(f.x + rand(-2, 2), f.y - 8, rand(-6, 6), rand(-20, -10), 0.4, "#ffffff", 1, 0);
+  // move x, then y
+  const sx = f.vx, sy = f.vy, speed = Math.hypot(sx, sy);
+  f.x += f.vx * dt;
+  for (const b of blocks) if (solid(b) && overlaps(boxOf(f), b)) {
+    f.x = f.vx > 0 ? b.x - HW - 0.01 : b.x + b.w + HW + 0.01;
+    const n = Math.abs(f.vx); f.vx = -f.vx * 0.4; f.vy *= 0.8;
+    contact(n, speed, f.vx > 0 ? 1 : -1, 0); if (!f.alive) return;
+  }
+  f.y += f.vy * dt;
+  for (const b of blocks) if (solid(b) && overlaps(boxOf(f), b)) {
+    if (f.vy > 0) {
+      f.y = b.y - BOTO - (f.gear ? GEARO : 0) - 0.01;
+      if (f.x < b.x || f.x > b.x + b.w) { const n = f.vy; f.vy = -f.vy * 0.4; f.vx += f.x < b.x ? -30 : 30; contact(n, speed, 0, -1); }
+      else touchdown(b, sy, Math.abs(sx));
+    } else {
+      f.y = b.y + b.h + TOPO + 0.01; const n = Math.abs(f.vy); f.vy = -f.vy * 0.4; contact(n, speed, 0, 1);
+    }
+    if (!f.alive || f.landed) return;
+  }
+  if (S.gateOpen && f.y < BAR + 2 && f.x > GATE.x0 && f.x < GATE.x1) shiftClear();
+}
+function contact(normal, speed, nx, ny) {
+  const f = S.f;
+  if (speed > CFG.wreck) return pop();
+  if (normal > CFG.scrapeMin) { hurt("SCRAPE"); burst(f.x - nx * 6, f.y - ny * 6, 5, ["#ffffff", "#ffd27a"], 40, 0.3); }
+}
+function touchdown(b, vy, vx) {
+  const f = S.f;
+  if (!f.gear) {
+    if (vy > CFG.wreck) return pop();
+    f.vy = -Math.max(30, vy * 0.45); hurt("BASKET BUMP"); return;
+  }
+  const grade = vy < CFG.feather && vx < 25 ? "FEATHER" : vy < CFG.soft && vx < 40 ? "SOFT" : vy < CFG.bump ? "BUMP" : "HARD";
+  if (grade === "HARD") { if (vy > CFG.wreck) return pop(); f.vy = -vy * 0.35; hurt("HARD!"); sfx.land("HARD"); return; }
+  f.landed = true; f.on = b; f.vx = 0; f.vy = 0; f.lastGrade = grade; f.apDesc = false;
+  sfx.land(grade);
+  if (grade === "FEATHER") { burst(f.x, f.y + 9, REDUCED ? 6 : 12, ["#ffffff", PAL().glow], 30, 0.6, "ring"); float(f.x, f.y - 14, "FEATHER!", PAL().ink); }
+  else { for (let i = 0; i < (grade === "BUMP" ? 8 : 4); i++) part(f.x + rand(-6, 6), f.y + 10, rand(-20, 20), rand(-12, -2), 0.5, "#d8d0e0", 2, 30); if (grade === "BUMP") { float(f.x, f.y - 14, "BUMP", PAL().dim); S.shake = 1.5; } }
+  if (S.carry && S.carry.dest === b.pad) deliver(grade);
+  else if (grade === "BUMP" && S.carry) { S.carry.hurt = true; squash(); S.streak = 0; }
+}
+function squash() { const c = S.carry; if (c && KINDS[c.kind].fragile && c.tip > 0) { c.tip = 0; float(S.f.x, S.f.y - 22, "SQUASHED!", PAL().ink); } }
+function hurt(reason) {
+  const f = S.f; if (f.inv > 0 || !f.alive) return;
+  S.streak = 0; if (S.carry) { S.carry.hurt = true; squash(); }
+  if (f.hull <= 0) return pop();
+  f.hull--; f.inv = CFG.invuln; f.flash = REDUCED ? 0 : 0.2; sfx.scrape(); float(f.x, f.y - 14, reason, PAL().ink); S.shake = Math.max(S.shake, 2);
+}
+function pop() {
+  const f = S.f; if (!f.alive) return;
+  f.alive = false; S.lives--; S.respawn = 1.8; S.shake = 5; sfx.wreck();
+  burst(f.x, f.y - 2, REDUCED ? 14 : 34, [PAL().awA, "#e2574a", PAL().glow, "#ffffff"], 70, 1.1);
+  if (S.carry) { const p = S.carry; S.carry = null; const P = padOf(p.pad || 1); S.pax.push({ ...p, state: "arrive", t: 0, alpha: 0, x: clamp(P.cx + 10, P.x0 + 7, P.x1 - 7), y: P.y - 8, wait: 0 }); if (p.dest === "UP") S.gateOpen = false; float(f.x, f.y - 10, "your fare parachutes home", PAL().dim); }
+  if (S.lives <= 0) { S.gameOverT = 3; S.banner = { text: "GAME OVER", t: 3 }; sfx.over(); }
+}
+function shiftClear() {
+  const f = S.f, p = S.carry;
+  f.alive = false; f.gone = true;
+  const bonus = Math.round(f.gas / 2 + (CFG.day - S.clock) / 3);
+  let pay = bonus;
+  if (p) { S.streak++; pay += CFG.base + Math.round(p.tip) * streakMul(); S.carry = null; }
+  addCoins(pay);
+  S.banner = { text: "SHIFT CLEAR", sub: `+${pay}`, t: 3 }; S.endT = 3; S.endKind = "clear"; sfx.clear();
+  burst(f.x, 16, REDUCED ? 10 : 26, ["#ffffff", PAL().glow, PAL().clock], 60, 1);
+}
+
+// ===================================================================================================================
+// Hazards and pickups
+function hitPts(h) {
+  if (h.type === "geese") return h.state === "fly" ? GEESE.map(([ox, oy]) => [h.x - h.dir * ox, h.y + oy, 5]) : [];
+  if (h.type === "plane") return h.state === "fly" ? [[h.x, h.y, 7]] : [];
+  return h.r > 0 ? [[h.x, h.y, h.r]] : [];
+}
+function updateHazards(dt) {
+  const f = S.f;
+  for (const h of S.hz) {
+    h.ph += dt;
+    if (h.type === "kite") { const a = h.ph * h.w; h.x = h.cx + h.rx * Math.sin(a); h.y = h.cy + h.ry * Math.sin(2 * a); h.r = 5; }
+    else if (h.type === "gull") { h.x += h.dir * h.sp * dt; if (h.x > h.x1) h.dir = -1; if (h.x < h.x0) h.dir = 1; h.y = h.y0 + 8 * Math.sin(h.ph * 2.4); h.r = 5; }
+    else if (h.type === "plane" || h.type === "geese") {
+      h.st -= dt;
+      if (h.state === "idle" && h.st <= 0) { h.state = "warn"; h.st = h.type === "plane" ? 1.5 : 1.4; h.dir = h.next; h.next = -h.dir; h.x = h.dir > 0 ? -26 : GW + 26; h.y = h.lane; h.type === "plane" ? sfx.drone() : sfx.honk(); }
+      else if (h.state === "warn" && h.st <= 0) h.state = "fly";
+      else if (h.state === "fly") {
+        h.x += h.dir * h.sp * dt;
+        if (h.type === "geese") { h.y = h.lane + 3 * Math.sin(h.ph * 2); if (Math.random() < dt * 0.5) sfx.honk(true); }
+        if (h.dir > 0 ? h.x > GW + 44 : h.x < -44) { h.state = "idle"; h.st = h.period; }
+      }
+    } else if (h.type === "rocket") {
+      h.st -= dt;
+      if (h.state === "idle" && h.st <= 0) { h.state = "warn"; h.st = 1.2; sfx.fizz(); }
+      else if (h.state === "warn") { if (Math.random() < 0.6) part(h.x + rand(-2, 2), h.base - 4, rand(-20, 20), rand(-30, -5), 0.3, pick(["#ffffff", "#ffd27a"]), 1, 40); if (h.st <= 0) { h.state = "fly"; sfx.launch(); } }
+      else if (h.state === "fly") { h.y -= 170 * dt; part(h.x, h.y + 7, rand(-5, 5), rand(10, 30), 0.4, pick(["#ffd27a", "#ff7a3d"]), 1, 0); if (h.y <= h.top) { h.state = "burst"; h.st = 0.35; sfx.pop(); S.flash = 1; burst(h.x, h.y, REDUCED ? 10 : 26, ["#ffffff", "#ffd27a", "#e2574a", "#9fc3ff", "#b9ffb0"], 80, 0.9, "ring"); } }
+      else if (h.state === "burst" && h.st <= 0) { h.state = "idle"; h.st = h.period - 1.2; h.y = h.base - 6; }
+      h.r = h.state === "fly" ? 4 : h.state === "burst" ? 13 : 0;
+    }
+    if (f.alive && f.inv <= 0) for (const [px, py, r] of hitPts(h)) {
+      const bx = boxOf(f), cx = clamp(px, bx.l, bx.r), cy = clamp(py, bx.t, bx.b);
+      if (Math.hypot(px - cx, py - cy) < r) {
+        const d = Math.hypot(f.x - px, f.y - py) || 1;
+        if (f.landed) { f.landed = false; f.on = null; }
+        f.vx += (f.x - px) / d * 60; f.vy += (f.y - py) / d * 60;
+        hurt("OUCH!"); break;
+      }
+    }
+  }
+  for (const list of [S.coins, S.patches]) for (let i = list.length - 1; i >= 0; i--) {
+    const c = list[i];
+    if (f.alive && Math.hypot(c.x - f.x, c.y - f.y) < 10) {
+      list.splice(i, 1);
+      if (list === S.coins) { addCoins(5); float(c.x, c.y - 8, "+5", PAL().accent); sfx.coin(); }
+      else { f.hull = Math.min(CFG.hull, f.hull + 1); float(c.x, c.y - 8, "PATCHED", PAL().ink); sfx.patch(); }
+      burst(c.x, c.y, REDUCED ? 5 : 10, ["#ffffff", PAL().glow], 35, 0.5);
+    }
+  }
+}
+
+// ===================================================================================================================
+// Autopilot: flies to the best fare, lands it, refuels when low, and takes the last fare up through the clouds.
+function columnClear(x, y0, y1) {
+  for (const b of blocks) if (solid(b) && b.style !== "edge" && x + HW + 2 > b.x && x - HW - 2 < b.x + b.w && b.y < y1 && b.y + b.h > y0) return false;
+  return true;
+}
+function landX(P, forPax) {
+  let tx = P.cx + (P.id === 0 ? -5 : 0);
+  if (forPax) tx = forPax.x < P.cx ? P.cx + 8 : P.cx - 8;
+  return clamp(tx, P.x0 + 8, P.x1 - 8);
+}
+function pilot() {
+  const f = S.f, L = S.L, o = { up: 0, down: 0, left: 0, right: 0, gear: f.gear };
+  if (!f.alive) return o;
+  let P = null, paxT = null, gate = false, point = null;
+  const onGas = f.landed && f.on && f.on.pad === 0, topUp = S.coinsTotal > 0 ? 96 : 29;
+  if ((S.carry && f.gas < 16 && S.carry.dest !== "UP") || (onGas && f.gas < topUp)) P = padOf(0);
+  else if (S.carry) { if (S.carry.dest === "UP") gate = true; else P = padOf(S.carry.dest); }
+  else if (f.gas < 30 || (f.landed && f.on && f.on.pad === 0 && f.gas < 96 && S.coinsTotal > 0)) P = padOf(0);
+  else {
+    let bs = -1;
+    for (const p of S.pax) if (p.state === "wait" || p.state === "walk") {
+      const Q = padOf(p.pad), d = Math.abs(Q.cx - f.x) + Math.abs(Q.y - f.y);
+      const sc = (KINDS[p.kind].tip + CFG.base) / (60 + d) * (p.dest === "UP" ? 3 : 1);
+      if (sc > bs) { bs = sc; paxT = p; P = Q; }
+    }
+    if (!P && S.coins.length) {
+      const c = S.coins.reduce((a, b) => Math.hypot(a.x - f.x, a.y - f.y) < Math.hypot(b.x - f.x, b.y - f.y) ? a : b);
+      if (columnClear(c.x, L.cruise, c.y)) point = c;
+    }
+  }
+  if (!P && !gate && !point) { if (f.landed) return { ...o, gear: true }; P = Object.values(pads).reduce((a, b) => Math.abs(a.cx - f.x) < Math.abs(b.cx - f.x) ? a : b); }
+  // a crossing lane (biplane or geese) that is live and coming our way
+  const lanes = S.hz.filter((h) => (h.type === "plane" || h.type === "geese") && h.state !== "idle" && (h.state === "warn" || (h.dir > 0 ? h.x < f.x + 40 : h.x > f.x - 40)));
+  if (f.landed) {
+    if (P && f.on === P.block) return { ...o, gear: true };
+    if (lanes.some((h) => f.y > h.lane && f.y - h.lane < 70)) return { ...o, gear: true };
+    if (S.hz.some((h) => h.type === "gull" && h.y < f.y && f.y - h.y < 64 && Math.abs(h.x - f.x) < 28)) return { ...o, gear: true };
+    o.up = 1; o.gear = true; return o;
+  }
+  const tx = gate ? (GATE.x0 + GATE.x1) / 2 : point ? point.x : landX(P, paxT);
+  const dx = tx - f.x;
+  let dvx, dvy;
+  const avoid = () => {
+    for (const h of S.hz) {
+      if (h.type === "plane" || h.type === "geese") continue;
+      if (h.type === "rocket") {
+        const live = h.state === "warn" || h.state === "fly" || h.state === "burst";
+        if (live && Math.abs(h.x - f.x) < (h.state === "burst" ? 26 : 18) && f.y > h.top - 22) { dvx = (f.x < h.x ? -1 : 1) * 70; }
+        else if (live && Math.sign(h.x - f.x) === Math.sign(dx) && Math.abs(h.x - f.x) < 46) dvx = 0;
+        continue;
+      }
+      const rx = h.x - f.x, ry = h.y - f.y;
+      if (h.type === "gull") { if (Math.abs(rx) < 34 && Math.abs(ry) < 28) dvy = ry < -4 ? Math.max(dvy, 18) : f.y > 44 ? -45 : dvy; continue; }
+      if (Math.abs(rx) < 34 && Math.abs(ry) < 22 && (rx * (f.vx || dx) >= -40)) { if (f.y > 44 && ry > -4) dvy = -45; else dvx = clamp(-rx * 3, -60, 60); }
+    }
+  };
+  let settle = false;
+  const avoidLanes = () => {
+    for (const h of lanes) {
+      const m = h.type === "plane" ? 20 : 24;
+      if (f.y <= h.lane) dvy = f.y > h.lane - m ? -40 : Math.min(dvy, 0);
+      else if (f.y < h.lane + m) { dvy = 40; settle = true; }
+      else { dvy = Math.max(dvy, 6); settle = true; }
+    }
+  };
+  if (gate) {
+    o.gear = false;
+    dvx = clamp(dx * 1.4, -85, 85);
+    dvy = Math.abs(dx) < 8 ? -75 : clamp((L.cruise - f.y) * 2, -65, 65);
+    if (f.y > L.cruise + 14 && Math.abs(dx) >= 8) dvx = 0;
+    avoid(); avoidLanes();
+  } else if (point) {
+    o.gear = false;
+    dvx = f.y < L.cruise + 14 || Math.abs(dx) < 10 ? clamp(dx * 1.4, -80, 80) : 0;
+    dvy = Math.abs(dx) < 10 ? clamp((point.y - f.y) * 2, -50, 50) : clamp((L.cruise - f.y) * 2, -65, 65);
+    avoid(); avoidLanes();
+  } else {
+    if (!f.apDesc && Math.abs(dx) < 6 && Math.abs(f.vx) < 12) { f.apDesc = true; f.apStyle = pick([9, 11, 13, 16, 24, 32]); }
+    if (f.apDesc && Math.abs(dx) > 18) f.apDesc = false;
+    if (f.apDesc) {
+      o.gear = true;
+      const dist = P.y - (f.y + BOTO + GEARO);
+      dvy = clamp(dist * 1.1, f.apStyle, 60);
+      dvx = clamp(dx * 2.5, -20, 20);
+      for (const h of S.hz) {
+        if (h.type === "plane" || h.type === "geese") continue;
+        if (h.type === "gull") {
+          // wait above the gull's band until it has passed, then drop through the band briskly
+          if (f.x < h.x0 - 16 || f.x > h.x1 + 16) continue;
+          const top = h.y0 - 27, bot = h.y0 + 22;
+          const d = Math.abs(h.x - f.x), coming = Math.sign(h.dir) === Math.sign(f.x - h.x);
+          if (f.y < top && (coming ? d < 46 : d < 16)) dvy = Math.min(dvy, 0);
+          else if (f.y >= top && f.y <= bot) dvy = Math.max(dvy, 42);
+          continue;
+        }
+        const hy = h.type === "rocket" ? (h.state === "fly" ? h.y : 999) : h.y;
+        if (Math.abs(h.x - f.x) < 24 && hy > f.y - 8 && hy < P.y + 4) dvy = Math.min(dvy, -8);
+      }
+      for (const h of lanes) if (f.y < h.lane && P.y > h.lane - 10) dvy = Math.min(dvy, f.y > h.lane - 24 ? -30 : -4);
+    } else {
+      o.gear = false;
+      dvy = clamp((L.cruise - f.y) * 2, -65, 65);
+      dvx = f.y < L.cruise + 14 ? clamp(dx * 1.4, -85, 85) : 0;
+      if (f.y >= L.cruise + 14 && !columnClear(f.x, L.cruise - 4, f.y - TOPO)) dvx = clamp(dx * 0.6, -30, 30);
+      avoid(); avoidLanes();
+    }
+  }
+  if (settle) o.gear = true;
+  // the burner lags, so judge by where the climb rate is heading
+  const vyp = f.vy + (CFG.g - f.heat * CFG.lift) * 0.14;
+  o.up = vyp > dvy + 2 ? 1 : 0;
+  o.down = f.vy < dvy - 30 ? 1 : 0;
+  const ax = dvx - f.vx;
+  if (ax > 3) o.right = 1; else if (ax < -3) o.left = 1;
+  return o;
+}
+
+// ===================================================================================================================
+// Input: keyboard (when the screen has focus), controller, touch
+const cv = document.getElementById("screen");
+const ctx = cv.getContext("2d");
+const keys = new Set();
+let gearPressed = false;
+const GAME_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "KeyX", "KeyP", "KeyM", "Escape", "Enter"];
+function takeOver(device) {
+  S.device = device; S.idle = 0;
+  if (S.mode !== "you") { S.mode = "you"; S.hintT = 7; updateStatus(); }
+}
+cv.addEventListener("keydown", (e) => {
+  if (!GAME_KEYS.includes(e.code)) return;
+  e.preventDefault(); audioInit();
+  if (e.code === "Escape") { toDemo(); return; }
+  if (e.code === "KeyM") { toggleMute(); return; }
+  if (e.code === "KeyP") { if (S.mode === "you") S.paused = !S.paused; sfx.click(); return; }
+  takeOver("keys");
+  if (!e.repeat && (e.code === "Space" || e.code === "KeyX" || e.code === "Enter")) gearPressed = true;
+  keys.add(e.code);
+});
+cv.addEventListener("keyup", (e) => keys.delete(e.code));
+cv.addEventListener("blur", () => keys.clear());
+
+const touch = { stick: null, id: null, vec: [0, 0] };
+function toGame(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * GW, (e.clientY - r.top) / r.height * GH]; }
+cv.addEventListener("pointerdown", (e) => {
+  audioInit(); cv.focus({ preventScroll: true });
+  const [gx, gy] = toGame(e);
+  if (gy < BAR + 2 && gx > 378 && gx < 398) { toggleMute(); return; }
+  if (gy < BAR + 2 && gx >= 398) { if (S.mode === "you") S.paused = !S.paused; return; }
+  if (e.pointerType === "mouse") { takeOver("keys"); return; }
+  takeOver("touch");
+  cv.setPointerCapture?.(e.pointerId);
+  if (gx < GW * 0.45 && touch.id === null) { touch.id = e.pointerId; touch.stick = [gx, gy]; touch.vec = [0, 0]; }
+  else if (gx >= GW * 0.45) gearPressed = true;
+});
+cv.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== touch.id) return;
+  const [gx, gy] = toGame(e);
+  const dx = gx - touch.stick[0], dy = gy - touch.stick[1], d = Math.hypot(dx, dy);
+  if (d > 18) { touch.stick[0] = gx - dx / d * 18; touch.stick[1] = gy - dy / d * 18; }
+  touch.vec = [clamp(dx / 14, -1, 1), clamp(dy / 14, -1, 1)]; S.idle = 0;
+});
+const lift = (e) => { if (e.pointerId === touch.id) { touch.id = null; touch.stick = null; touch.vec = [0, 0]; } };
+cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
+
+let padPrev = [];
+function readPad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) {
+    if (!gp) continue;
+    const b = (i) => !!gp.buttons[i]?.pressed;
+    const any = gp.buttons.some((x) => x.pressed) || Math.abs(gp.axes[0] || 0) > 0.4 || Math.abs(gp.axes[1] || 0) > 0.4;
+    if (any) takeOver("pad");
+    const r = { up: b(12) || gp.axes[1] < -0.35, down: b(13) || gp.axes[1] > 0.5, left: b(14) || gp.axes[0] < -0.35, right: b(15) || gp.axes[0] > 0.35 };
+    if (b(0) && !padPrev[0]) gearPressed = true;
+    if (b(9) && !padPrev[9] && S.mode === "you") S.paused = !S.paused;
+    padPrev = gp.buttons.map((x) => x.pressed);
+    return r;
+  }
+  return null;
+}
+function humanInput() {
+  const k = (a, b) => keys.has(a) || keys.has(b);
+  const o = { up: k("ArrowUp", "KeyW"), down: k("ArrowDown", "KeyS"), left: k("ArrowLeft", "KeyA"), right: k("ArrowRight", "KeyD") };
+  const p = readPad(); if (p) for (const n in p) o[n] = o[n] || p[n];
+  if (touch.id !== null) { const [vx, vy] = touch.vec; o.left = o.left || vx < -0.4; o.right = o.right || vx > 0.4; o.up = o.up || vy < -0.4; o.down = o.down || vy > 0.6; }
+  if (o.up || o.down || o.left || o.right) S.idle = 0;
+  return o;
+}
+function toDemo() { S.mode = "demo"; S.paused = false; keys.clear(); updateStatus(); }
+function updateStatus() {
+  const el = document.getElementById("mode-status");
+  el.textContent = S.mode === "demo" ? "Demo flying. Click the screen to take over." : "You're flying. Esc or the button returns to the demo.";
+}
+document.getElementById("demo-btn").addEventListener("click", () => { audioInit(); toDemo(); loadLayout(S.li, true); });
+document.getElementById("seg-shift").addEventListener("click", (e) => { const b = e.target.closest("[data-shift]"); if (!b) return; audioInit(); loadLayout(Number(b.dataset.shift), true); Music.retune(); });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".cand");
+  if (b) { picks[b.dataset.slot] = Number(b.dataset.id); save(); refreshCards(); }
+});
+
+// ===================================================================================================================
+// Effects
+function part(x, y, vx, vy, life, color, size = 1, grav = 0) { if (S.parts.length < 400) S.parts.push({ x, y, vx, vy, life, max: life, color, size, grav }); }
+function burst(x, y, n, colors, speed, life, shape) {
+  for (let i = 0; i < n; i++) {
+    const a = shape === "ring" ? (i / n) * Math.PI * 2 : rand(0, Math.PI * 2), v = shape === "ring" ? speed : rand(speed * 0.3, speed);
+    part(x, y, Math.cos(a) * v, Math.sin(a) * v, life * rand(0.7, 1.1), pick(colors), Math.random() < 0.3 ? 2 : 1, shape === "ring" ? 0 : 60);
+  }
+}
+function float(x, y, text, color) { S.floats.push({ x: clamp(x, 30, GW - 30), y: Math.max(BAR + 22, y), text, color, t: 1.3 }); }
+
+// ===================================================================================================================
+// Art. The town and sky are painted at full resolution (4x) into two baked layers, with live parallax between them;
+// sprites stay 16 px pixel art on a 1x layer scaled up. Back: sky, sun, sea, far headlands. Front: the town row,
+// the rooftops you land on, the ground and the cloud ceiling. Live: drifting clouds, festival balloons, sea glitter,
+// bunting, sun rays, lamp glows.
+const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+const back = mk(GW * Z, GH * Z), front = mk(GW * Z, GH * Z), vig = mk(GW * Z, GH * Z), fx = mk(GW, GH);
+let decor = { clouds: [], balloons: [], birds: [], glints: [], puffs: [], wins: [] };
+function hctx(c) { const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(Z, 0, 0, Z, 0, 0); g.imageSmoothingEnabled = true; return g; }
+function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+const groundY = () => S.L.ground === "water" ? 198 : 212;
+
+function bake() {
+  const P = PAL();
+  let seed = 17 + S.li * 977;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 5; i++) rnd();
+  decor.beam = null; decor.wglints = [];
+  // ---------------- back layer ----------------
+  let g = hctx(back);
+  const sky = g.createLinearGradient(0, 0, 0, P.hz); P.sky.forEach((c, i) => sky.addColorStop(i / (P.sky.length - 1), c));
+  g.fillStyle = sky; g.fillRect(0, 0, GW, P.hz + 1);
+  if (P.stars) for (let i = 0; i < 220; i++) {
+    const y = Math.pow(rnd(), 1.6) * P.hz * 0.75, a = P.stars * (1 - y / (P.hz * 0.75)) * (0.25 + 0.75 * rnd());
+    g.fillStyle = rgba("#ffffff", a.toFixed(3)); const s = rnd() < 0.08 ? 0.7 : 0.35 + rnd() * 0.2; g.fillRect(rnd() * GW, y, s, s);
+  }
+  const s = P.sun;
+  let sg = g.createRadialGradient(s.x, s.y, s.r * 0.5, s.x, s.y, s.r * 9); sg.addColorStop(0, rgba(s.glow, 0.75)); sg.addColorStop(0.25, rgba(s.glow, 0.28)); sg.addColorStop(1, rgba(s.glow, 0));
+  g.fillStyle = sg; g.fillRect(0, 0, GW, P.hz);
+  sg = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 1.6); sg.addColorStop(0, rgba(s.col, 1)); sg.addColorStop(0.62, rgba(s.col, 1)); sg.addColorStop(0.7, rgba(s.col, 0.5)); sg.addColorStop(1, rgba(s.col, 0));
+  g.fillStyle = sg; circle(g, s.x, s.y, s.r * 1.6);
+  // haze along the horizon
+  let hg = g.createLinearGradient(0, P.hz - 46, 0, P.hz); hg.addColorStop(0, rgba(P.haze, 0)); hg.addColorStop(1, rgba(P.haze, 0.75));
+  g.fillStyle = hg; g.fillRect(0, P.hz - 46, GW, 46);
+  // long thin clouds baked low in the sky
+  for (let i = 0; i < 7; i++) {
+    const w = 40 + rnd() * 90, y = 40 + rnd() * (P.hz - 70), x = rnd() * GW - 20;
+    g.fillStyle = rgba(i % 2 ? P.cloud : P.rim, 0.22 + rnd() * 0.2); g.beginPath(); g.ellipse(x + w / 2, y, w / 2, 1 + rnd() * 1.6, 0, 0, Math.PI * 2); g.fill();
+  }
+  // far headlands with a little town and a lighthouse
+  headland(g, P, rnd, -20, 150, P.hz, 26, true);
+  headland(g, P, rnd, GW - 120, GW + 20, P.hz, 14, false);
+  // the sea
+  const sea = g.createLinearGradient(0, P.hz, 0, GH); sea.addColorStop(0, P.sea[0]); sea.addColorStop(1, P.sea[1]);
+  g.fillStyle = sea; g.fillRect(0, P.hz, GW, GH - P.hz);
+  g.fillStyle = rgba(P.seaHi, 0.5); g.fillRect(0, P.hz, GW, 0.35);
+  for (let i = 0; i < 260; i++) { // ripples
+    const y = P.hz + 1 + Math.pow(rnd(), 1.4) * (GH - P.hz), k = (y - P.hz) / (GH - P.hz);
+    g.fillStyle = rgba(rnd() < 0.5 ? P.seaHi : P.sea[1], (0.08 + 0.12 * rnd()).toFixed(3)); g.fillRect(rnd() * GW, y, 2 + k * 10 * rnd(), 0.3 + k * 0.4);
+  }
+  // the sun's path on the water
+  for (let y = P.hz + 0.6; y < GH; y += 0.9) {
+    const k = (y - P.hz) / (GH - P.hz), spread = s.r * 0.8 + k * 46;
+    for (let j = 0; j < 2; j++) { g.fillStyle = rgba(P.seaHi, ((0.55 - k * 0.4) * rnd()).toFixed(3)); const w = 1.5 + rnd() * 7 * (1 - k * 0.4); g.fillRect(s.x + (rnd() - 0.5) * spread * 2 - w / 2, y, w, 0.3 + k * 0.35); }
+  }
+  decor.glints = [];
+  for (let i = 0; i < 70; i++) { const y = P.hz + 2 + Math.pow(rnd(), 1.3) * (GH - P.hz - 2), k = (y - P.hz) / (GH - P.hz); decor.glints.push({ x: s.x + (rnd() - 0.5) * (s.r * 1.6 + k * 92), y, w: 1 + rnd() * 3, ph: rnd() * 6.28, sp: 1.5 + rnd() * 3 }); }
+
+  // ---------------- front layer ----------------
+  g = hctx(front);
+  const gy = groundY();
+  // back row of the town, hazed by distance
+  decor.wins = [];
+  townRow(g, P, rnd, gy - 12, 26, 52, 0.68, 0.7);
+  townRow(g, P, rnd, gy + (S.L.ground === "water" ? 4 : 0), 26, 58, 0.5);
+  // ground
+  if (S.L.ground === "quay") quay(g, P, rnd);
+  if (S.L.ground === "beach") beach(g, P, rnd);
+  if (S.L.ground === "water") nearWater(g, P, rnd);
+  // blocks, back to front
+  const sunL = P.sun.x < GW / 2;
+  for (const b of blocks) if (["house", "kiosk", "beacon", "lighthouse", "mast"].includes(b.style)) {
+    const sx = sunL ? b.x + b.w : b.x - 9, sg = g.createLinearGradient(sunL ? sx : sx + 9, 0, sunL ? sx + 9 : sx, 0);
+    sg.addColorStop(0, rgba(P.shade, 0.32)); sg.addColorStop(1, rgba(P.shade, 0));
+    g.fillStyle = sg; g.beginPath(); g.moveTo(sunL ? sx : sx + 9, b.y + 4); g.lineTo(sunL ? sx + 9 : sx, b.y + 10); g.lineTo(sunL ? sx + 9 : sx, gy); g.lineTo(sunL ? sx : sx + 9, gy); g.closePath(); g.fill();
+  }
+  let idx = 0;
+  for (const b of blocks) {
+    if (b.style === "house") paintHouse(g, b, P, rnd, idx++);
+    else if (b.style === "kiosk") paintKiosk(g, b, P, rnd);
+    else if (b.style === "beacon") paintTower(g, b, P, rnd, false);
+    else if (b.style === "lighthouse") paintTower(g, b, P, rnd, true);
+    else if (b.style === "mast") paintMast(g, b, P);
+    else if (b.style === "deck") paintDeck(g, b, P);
+    else if (b.style === "pier") paintPier(g, b, P, rnd);
+  }
+  // the cloud ceiling, with a gap at the gate
+  cloudCeiling(g, P, rnd);
+  // pad signs (numbers are drawn live)
+  for (const id in pads) {
+    const p = pads[id], w = p.id === 0 ? 19 : 12, x = Math.round(p.cx - w / 2), y = p.y + 7;
+    g.fillStyle = rgba("#000000", 0.25); g.fillRect(x + 0.8, y + 0.8, w, 11);
+    g.fillStyle = P.plateInk; roundRectP(g, x - 0.75, y - 0.75, w + 1.5, 12.5, 2); g.fill();
+    g.fillStyle = P.plate; roundRectP(g, x, y, w, 11, 1.6); g.fill();
+    g.fillStyle = P.woodDk; g.fillRect(p.cx - 3.5, y - 2.2, 0.6, 2.2); g.fillRect(p.cx + 2.9, y - 2.2, 0.6, 2.2);
+  }
+  // vignette
+  const vg = vig.getContext("2d"); vg.setTransform(1, 0, 0, 1, 0, 0); vg.clearRect(0, 0, vig.width, vig.height);
+  const vr = vg.createRadialGradient(vig.width / 2, vig.height * 0.45, vig.height * 0.35, vig.width / 2, vig.height * 0.5, vig.width * 0.62);
+  vr.addColorStop(0, "rgba(0,0,0,0)"); vr.addColorStop(1, P.vig); vg.fillStyle = vr; vg.fillRect(0, 0, vig.width, vig.height);
+
+  // ---------------- live parallax pieces ----------------
+  decor.clouds = [];
+  const nC = S.L.tod === "afternoon" ? 6 : 4;
+  for (let i = 0; i < nC; i++) {
+    const ev = S.L.tod === "evening", w = (ev ? 40 : 26) + rnd() * 44, h = w * (ev ? 0.16 : 0.36);
+    decor.clouds.push({ c: cloudSprite(w, h, P, rnd, ev), w, h, x: rnd() * (GW + 80) - 40, y: 30 + rnd() * (P.hz - 80), vx: (1.2 + rnd() * 2.6) * (i % 3 === 0 ? 0.6 : 1), a: 0.55 + rnd() * 0.4 });
+  }
+  decor.balloons = [];
+  const PAIRS = [["#e2574a", "#ffe1a8"], ["#3f7fd0", "#ffffff"], ["#f2b134", "#c0392b"], ["#5fb38a", "#fff3d6"], ["#8f5fc0", "#ffd27a"], ["#f08aa0", "#ffffff"], ["#2fb3c0", "#ffe46a"]];
+  for (let i = 0; i < 7; i++) {
+    const size = 4 + Math.pow(rnd(), 1.6) * 9, haze = clamp(0.7 - size / 16, 0.1, 0.62), [A, B] = PAIRS[i % PAIRS.length];
+    decor.balloons.push({ c: balloonSprite(size, A, B, P, haze), size, x: 10 + rnd() * (GW - 20), y: 34 + rnd() * (P.hz - 62 - size), vx: 0.6 + rnd() * 1.6, ph: rnd() * 6.28, burn: 0 });
+  }
+  decor.balloons.sort((a, b) => a.size - b.size);
+  decor.birds = [];
+  for (let i = 0; i < 5; i++) decor.birds.push({ x: rnd() * GW, y: 40 + rnd() * 70, vx: 3 + rnd() * 4, ph: rnd() * 6.28, s: 1.2 + rnd() * 0.9 });
+  decor.puffs = [0, 1, 2].map((i) => ({ c: cloudSprite(18 + i * 3, 9 + i, P, rnd), w: 18 + i * 3, h: 9 + i }));
+}
+function roundRectP(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// Cumulus: overlapping puffs, a shadow tone at the base, the body lifted off it, then sun-side highlights.
+function cloudPuffs(w, h, rnd) {
+  const pts = [], n = Math.max(2, Math.round(w / (h * 1.05)));
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, r = h * (0.36 + 0.34 * Math.sin(Math.PI * u)) * (0.85 + rnd() * 0.3); pts.push([w * u + (rnd() - 0.5) * (w / n) * 0.4, h - r * 0.7, r]); }
+  pts.push([w * (0.38 + rnd() * 0.2), h * 0.38, h * (0.42 + rnd() * 0.12)]);
+  if (w > h * 2.6) pts.push([w * (0.62 + rnd() * 0.12), h * 0.5, h * (0.3 + rnd() * 0.1)]);
+  return pts;
+}
+function paintCloud(g, x, y, w, h, P, rnd) {
+  const pts = cloudPuffs(w, h, rnd), lx = P.sun.x < GW / 2 ? -1 : 1, under = P.sun.y > 90;
+  g.save(); g.translate(x, y); g.beginPath(); g.rect(-h * 2, -h * 3, w + h * 4, h * 4); g.clip();
+  g.fillStyle = P.cloudSh; for (const [cx, cy, r] of pts) circle(g, cx, cy, r);
+  g.fillStyle = P.cloud; for (const [cx, cy, r] of pts) circle(g, cx + lx * r * 0.1, cy - r * 0.2, r * 0.86);
+  g.globalAlpha = 0.75; g.fillStyle = P.cloudLt; for (const [cx, cy, r] of pts) circle(g, cx + lx * r * 0.32, cy - r * 0.4, r * 0.46);
+  if (under) { g.globalAlpha = 0.6; g.fillStyle = P.rim; for (const [cx, cy, r] of pts) if (cy + r > h * 0.8) { g.beginPath(); g.ellipse(cx + lx * r * 0.2, h - 0.5, r * 0.7, 0.9, 0, 0, Math.PI * 2); g.fill(); } }
+  g.restore();
+}
+function cloudSprite(w, h, P, rnd, streak) {
+  const c = mk((w + h * 2) * Z, (h * 2.2) * Z), g = c.getContext("2d");
+  g.setTransform(Z, 0, 0, Z, 0, 0);
+  if (streak) paintStreak(g, h, h * 1.2, w, h, P, rnd); else paintCloud(g, h, h * 1.2, w, h * 0.95, P, rnd);
+  return c;
+}
+// Sunset streaks: a few long soft lenses, lit along the underside by the low sun.
+function paintStreak(g, x, y, w, h, P, rnd) {
+  for (let i = 0; i < 4; i++) {
+    const cx = x + w * (0.2 + rnd() * 0.6), cy = y + h * (0.3 + rnd() * 0.5), rx = w * (0.25 + rnd() * 0.3), ry = h * (0.22 + rnd() * 0.25);
+    const gr = g.createLinearGradient(0, cy - ry, 0, cy + ry); gr.addColorStop(0, rgba(P.cloudSh, 0.85)); gr.addColorStop(0.55, rgba(P.cloud, 0.9)); gr.addColorStop(1, rgba(P.rim, 0.95));
+    g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+  }
+}
+// A festival balloon seen from afar: a teardrop envelope with curved gores, shaded round, hazed by distance.
+function balloonShape(s) {
+  const p = new Path2D();
+  p.moveTo(-s * 0.13, s * 0.48);
+  p.bezierCurveTo(-s * 0.62, s * 0.06, -s * 0.6, -s * 0.72, 0, -s * 0.72);
+  p.bezierCurveTo(s * 0.6, -s * 0.72, s * 0.62, s * 0.06, s * 0.13, s * 0.48);
+  p.closePath(); return p;
+}
+function paintBalloon(g, s, A, B, P, haze) {
+  const env = balloonShape(s), lx = P.sun.x < GW / 2 ? -1 : 1;
+  g.save(); g.clip(env);
+  g.fillStyle = A; g.fillRect(-s, -s, s * 2, s * 2);
+  g.fillStyle = B; for (const i of [-2, 0, 2]) { g.beginPath(); g.ellipse(i * s * 0.17, -s * 0.12, s * 0.085 * (1 - Math.abs(i) * 0.15), s * 0.95, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = rgba(B, 0.9); g.fillRect(-s, s * 0.22, s * 2, s * 0.06);
+  const sh = g.createRadialGradient(lx * s * 0.25, -s * 0.38, s * 0.05, 0, -s * 0.1, s * 0.85);
+  sh.addColorStop(0, "rgba(255,255,255,0.35)"); sh.addColorStop(0.45, "rgba(255,255,255,0)"); sh.addColorStop(1, rgba(P.shade, 0.5));
+  g.fillStyle = sh; g.fillRect(-s, -s, s * 2, s * 2);
+  g.restore();
+  g.strokeStyle = rgba(P.shade, 0.55); g.lineWidth = 0.3; g.stroke(env);
+  g.strokeStyle = rgba(P.woodDk, 0.8); g.lineWidth = 0.22; g.beginPath(); g.moveTo(-s * 0.12, s * 0.48); g.lineTo(-s * 0.07, s * 0.66); g.moveTo(s * 0.12, s * 0.48); g.lineTo(s * 0.07, s * 0.66); g.stroke();
+  g.fillStyle = P.wood; g.fillRect(-s * 0.09, s * 0.65, s * 0.18, s * 0.13);
+  g.fillStyle = rgba(P.woodDk, 0.7); g.fillRect(-s * 0.09, s * 0.74, s * 0.18, s * 0.04);
+  if (haze > 0) { g.globalCompositeOperation = "source-atop"; g.fillStyle = rgba(P.haze, haze); g.fillRect(-s, -s, s * 2, s * 2); g.globalCompositeOperation = "source-over"; }
+}
+function balloonSprite(s, A, B, P, haze) {
+  const c = mk(s * 1.4 * Z, s * 1.6 * Z), g = c.getContext("2d");
+  g.setTransform(Z, 0, 0, Z, s * 0.7 * Z, s * 0.78 * Z); paintBalloon(g, s, A, B, P, haze);
+  return c;
+}
+function headland(g, P, rnd, x0, x1, base, hgt, town) {
+  const col = mix(P.far, P.haze, 0.25);
+  g.fillStyle = col; g.beginPath(); g.moveTo(x0, base);
+  const n = 10;
+  for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, h = hgt * Math.sin(Math.PI * Math.min(1, u * 1.25)) * (0.85 + rnd() * 0.15); g.lineTo(x, base - h); }
+  g.lineTo(x1, base); g.closePath(); g.fill();
+  if (town) {
+    for (let i = 0; i < 26; i++) {
+      const u = 0.12 + rnd() * 0.62, x = x0 + (x1 - x0) * u, h = hgt * Math.sin(Math.PI * Math.min(1, u * 1.25)) * 0.8, w = 2 + rnd() * 2.4, y = base - h + rnd() * h * 0.7;
+      g.fillStyle = mix(pick(P.houses), P.haze, 0.55); g.fillRect(x, y, w, 2 + rnd() * 1.5);
+      g.fillStyle = mix(P.roof, P.haze, 0.55); g.fillRect(x - 0.2, y - 0.7, w + 0.4, 0.8);
+      if (P.lit && rnd() < 0.5) { g.fillStyle = rgba(P.glassLt, 0.9); g.fillRect(x + w * 0.4, y + 0.8, 0.5, 0.5); }
+    }
+    const lx = x0 + (x1 - x0) * 0.78, ly = base - hgt * 0.55;
+    g.fillStyle = mix("#ffffff", P.haze, 0.35); g.fillRect(lx, ly - 9, 1.6, 9);
+    g.fillStyle = mix(P.awB, P.haze, 0.35); g.fillRect(lx, ly - 6, 1.6, 1.2); g.fillRect(lx, ly - 2.6, 1.6, 1.2);
+    g.fillStyle = rgba(P.glassLt, 0.9); g.fillRect(lx + 0.2, ly - 10.4, 1.2, 1.2);
+  }
+}
+// A window with a frame, shutters, a sill and sometimes a flower box. Lit windows glow in the evening.
+function windowAt(g, x, y, w, h, P, rnd, haze, opts = {}) {
+  const lit = P.lit && rnd() < P.lit;
+  const sh = opts.shutter ?? pick(P.shutter);
+  g.fillStyle = mix(P.stone, P.haze, haze); g.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2);
+  if (lit) {
+    const gl = g.createLinearGradient(0, y, 0, y + h); gl.addColorStop(0, mix(mix(P.glassLt, "#ffffff", 0.3), P.haze, haze * 0.6)); gl.addColorStop(1, mix(P.glassLt, P.haze, haze * 0.6));
+    g.fillStyle = gl; g.fillRect(x, y, w, h);
+    decor.wins.push([x + w / 2, y + h / 2, w, 0.2 * (1 - haze)]);
+  } else {
+    const gl = g.createLinearGradient(x, y, x + w, y + h); gl.addColorStop(0, mix(P.glassLt, P.haze, haze)); gl.addColorStop(0.45, mix(P.glass, P.haze, haze)); gl.addColorStop(1, mix(P.glass, P.shade, 0.3));
+    g.fillStyle = gl; g.fillRect(x, y, w, h);
+  }
+  g.fillStyle = mix(P.stone, P.haze, haze); g.fillRect(x + w / 2 - 0.2, y, 0.4, h); g.fillRect(x, y + h * 0.45, w, 0.4);
+  if (opts.shutters !== false) { g.fillStyle = mix(sh, P.haze, haze); g.fillRect(x - 0.6 - w * 0.42, y - 0.4, w * 0.42, h + 0.8); g.fillRect(x + w + 0.6, y - 0.4, w * 0.42, h + 0.8); g.fillStyle = rgba(P.shade, 0.25); for (let k = 0.6; k < h; k += 1.1) { g.fillRect(x - 0.6 - w * 0.42, y + k, w * 0.42, 0.25); g.fillRect(x + w + 0.6, y + k, w * 0.42, 0.25); } }
+  g.fillStyle = mix(P.stone, P.haze, haze); g.fillRect(x - 1, y + h + 0.4, w + 2, 0.8);
+  g.fillStyle = rgba(P.shade, 0.25); g.fillRect(x - 1, y + h + 1.2, w + 2, 0.4);
+  if (opts.flowers) {
+    g.fillStyle = mix(P.wood, P.haze, haze); g.fillRect(x - 0.5, y + h + 1.2, w + 1, 1.3);
+    for (let k = 0; k < 6; k++) { g.fillStyle = mix(pick(["#3f8a4a", "#2f6f3f"]), P.haze, haze); circle(g, x + rnd() * w, y + h + 1, 0.55); }
+    for (let k = 0; k < 4; k++) { g.fillStyle = mix(pick(["#ffffff", "#ffd24a", "#ff7a8a", "#e2574a"]), P.haze, haze); circle(g, x + rnd() * w, y + h + 0.7 - rnd() * 0.6, 0.4); }
+  }
+}
+function facadeShade(g, x, y, w, h, P) {
+  const lx = P.sun.x < GW / 2;
+  const sg = g.createLinearGradient(x, 0, x + w, 0);
+  sg.addColorStop(0, rgba(lx ? "#ffffff" : P.shade, lx ? 0.12 : 0.18)); sg.addColorStop(0.5, rgba(P.shade, 0)); sg.addColorStop(1, rgba(lx ? P.shade : "#ffffff", lx ? 0.22 : 0.1));
+  g.fillStyle = sg; g.fillRect(x, y, w, h);
+}
+function townRow(g, P, rnd, base, hmin, hmax, haze, sc = 1) {
+  let x = -10;
+  while (x < GW + 6) {
+    const w = (20 + Math.floor(rnd() * 20)) * sc, h = hmin + rnd() * (hmax - hmin), top = base - h;
+    const wall = mix(pick(P.houses), P.haze, haze);
+    g.fillStyle = wall; g.fillRect(x, top, w, h + 20);
+    facadeShade(g, x, top, w, h, P);
+    const roof = mix(P.roof, P.haze, haze), kind = rnd();
+    if (kind < 0.55) { // gable with tiles
+      const rh = w * (0.28 + rnd() * 0.12);
+      g.save(); g.beginPath(); g.moveTo(x - 1.5, top + 0.5); g.lineTo(x + w / 2, top - rh); g.lineTo(x + w + 1.5, top + 0.5); g.closePath(); g.fillStyle = roof; g.fill(); g.clip();
+      g.fillStyle = rgba(P.shade, 0.18); for (let k = top - rh; k < top + 1; k += 1.6) g.fillRect(x - 2, k, w + 4, 0.35);
+      g.fillStyle = rgba(P.sun.x < GW / 2 ? "#ffffff" : P.shade, 0.16); g.fillRect(P.sun.x < GW / 2 ? x - 2 : x + w / 2, top - rh, w / 2 + 2, rh + 1);
+      g.restore();
+      if (rnd() < 0.6) { const cx = x + w * (0.2 + rnd() * 0.5); g.fillStyle = mix(P.stoneDk, P.haze, haze); g.fillRect(cx, top - rh * 0.85, 2.2, rh * 0.6); g.fillStyle = roof; g.fillRect(cx - 0.3, top - rh * 0.88, 2.8, 0.7); }
+    } else if (kind < 0.85) { // flat with a parapet
+      g.fillStyle = mix(P.stone, P.haze, haze); g.fillRect(x - 0.6, top - 1.6, w + 1.2, 1.8);
+      g.fillStyle = rgba(P.shade, 0.25); g.fillRect(x, top + 0.2, w, 0.6);
+    } else { // little tower with a dome
+      g.fillStyle = roof; g.beginPath(); g.ellipse(x + w / 2, top, w * 0.32, w * 0.3, 0, Math.PI, 0); g.fill();
+      g.fillStyle = mix(P.stone, P.haze, haze); g.fillRect(x + w / 2 - 0.3, top - w * 0.3 - 2.4, 0.6, 2.4);
+    }
+    const ww = 3.2 * sc, wh = 4.6 * sc, cols = Math.max(1, Math.floor((w - 4 * sc) / (8 * sc))), gap = (w - cols * ww) / (cols + 1);
+    for (let wy = top + 5 * sc; wy < base - 9 * sc; wy += 10 * sc) for (let c = 0; c < cols; c++) windowAt(g, x + gap + c * (ww + gap), wy, ww, wh, P, rnd, haze, { shutters: sc > 0.8 && rnd() < 0.5, flowers: sc > 0.8 && rnd() < 0.2 });
+    x += w + (rnd() < 0.3 ? 2 + rnd() * 6 : 0);
+  }
+  const ao = g.createLinearGradient(0, base - 14, 0, base); ao.addColorStop(0, rgba(P.shade, 0)); ao.addColorStop(1, rgba(P.shade, 0.35));
+  g.fillStyle = ao; g.fillRect(0, base - 14, GW, 14);
+}
+function awning(g, x, y, w, P, deep = 5) {
+  const n = Math.max(2, Math.round(w / 4)), sw = w / n;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = i % 2 ? P.awB : P.awA; g.fillRect(x + i * sw, y, sw + 0.05, deep);
+    g.beginPath(); g.arc(x + i * sw + sw / 2, y + deep, sw / 2, 0, Math.PI); g.fill();
+  }
+  const sh = g.createLinearGradient(0, y, 0, y + deep + sw / 2); sh.addColorStop(0, "rgba(255,255,255,0.2)"); sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(1, rgba(P.shade, 0.3));
+  g.fillStyle = sh; g.fillRect(x, y, w, deep + sw / 2);
+  g.fillStyle = rgba(P.shade, 0.35); g.fillRect(x, y, w, 0.5);
+  g.fillStyle = rgba(P.shade, 0.22); for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x + i * sw + sw / 2, y + deep + sw / 2 + 1.2, sw / 2, 0, Math.PI); g.fill(); }
+}
+function paintHouse(g, b, P, rnd, idx) {
+  const { x, y, w, h } = b, gyb = y + h;
+  const wall = P.pads[idx % P.pads.length];
+  g.fillStyle = wall; g.fillRect(x, y, w, h);
+  // render texture: soft blotches and a few bricks showing through
+  for (let i = 0; i < w * h / 26; i++) { g.fillStyle = rgba(rnd() < 0.5 ? "#ffffff" : P.shade, (0.03 + rnd() * 0.04).toFixed(3)); g.beginPath(); g.ellipse(x + rnd() * w, y + rnd() * h, 1 + rnd() * 3, 0.6 + rnd() * 1.6, 0, 0, Math.PI * 2); g.fill(); }
+  for (let i = 0; i < 3; i++) { const bx = x + 3 + rnd() * (w - 10), by = y + 20 + rnd() * Math.max(1, h - 30); g.fillStyle = rgba(P.roof, 0.35); for (let k = 0; k < 3; k++) g.fillRect(bx + (k % 2) * 1.6, by + k * 1.3, 3, 0.9); }
+  facadeShade(g, x, y, w, h, P);
+  // roof terrace: a stone cornice with a lit top edge and a shadow under it
+  g.fillStyle = P.stone; g.fillRect(x - 1, y, w + 2, 3.2);
+  g.fillStyle = "rgba(255,255,255,0.55)"; g.fillRect(x - 1, y, w + 2, 0.6);
+  g.fillStyle = rgba(P.stoneDk, 0.8); g.fillRect(x - 1, y + 2.6, w + 2, 0.6);
+  for (let k = x + 1; k < x + w; k += 3) { g.fillStyle = P.stone; g.fillRect(k, y + 3.2, 1.6, 1.2); g.fillStyle = rgba(P.shade, 0.3); g.fillRect(k, y + 4.1, 1.6, 0.3); }
+  g.fillStyle = rgba(P.shade, 0.22); g.fillRect(x, y + 4.4, w, 1.6);
+  // windows below the sign
+  const shutter = P.shutter[idx % P.shutter.length];
+  const cols = Math.max(1, Math.floor((w - 6) / 11)), gap = (w - cols * 4.4) / (cols + 1);
+  const shop = h > 34, top0 = y + 22, bottom = gyb - (shop ? 20 : 6);
+  for (let wy = top0; wy + 6 < bottom; wy += 13) for (let c = 0; c < cols; c++) windowAt(g, x + gap + c * (4.4 + gap), wy, 4.4, 6.2, P, rnd, 0, { shutter, flowers: rnd() < 0.55 });
+  if (h <= 34) for (let c = 0; c < cols; c++) if (c % 2 === 0) windowAt(g, x + gap + c * (4.4 + gap), y + 20 > gyb - 9 ? gyb - 9 : y + 20, 4.4, 4.4, P, rnd, 0, { shutter, shutters: false });
+  // a shop front with an awning
+  if (shop) {
+    const sy = gyb - 15;
+    const inside = g.createLinearGradient(0, sy, 0, gyb); inside.addColorStop(0, mix(P.wood, P.shade, 0.4)); inside.addColorStop(1, P.woodDk);
+    g.fillStyle = inside; g.fillRect(x + 3, sy, w - 6, 15);
+    if (P.lit) { const lg = g.createLinearGradient(0, sy, 0, gyb); lg.addColorStop(0, rgba(P.glassLt, 0.9)); lg.addColorStop(1, rgba(P.glassLt, 0.35)); g.fillStyle = lg; g.fillRect(x + 4, sy + 2, w - 8, 10); decor.wins.push([x + w / 2, sy + 7, w - 8, 0.22]); }
+    else { g.fillStyle = rgba(P.glassLt, 0.55); g.fillRect(x + 4, sy + 2, w - 8, 10); g.fillStyle = rgba("#ffffff", 0.35); for (let k = x + 6; k < x + w - 6; k += 7) { g.beginPath(); g.moveTo(k, sy + 12); g.lineTo(k + 3, sy + 2); g.lineTo(k + 4.2, sy + 2); g.lineTo(k + 1.2, sy + 12); g.fill(); } }
+    for (let k = 0; k < Math.floor((w - 10) / 5); k++) { g.fillStyle = pick(["#e2574a", "#ffd27a", "#8fd0ff", "#ffffff", "#7ac27a"]); g.fillRect(x + 6 + k * 5, sy + 9.5, 2.4, 2.4); }
+    g.fillStyle = P.woodDk; g.fillRect(x + 3, sy + 12, w - 6, 3);
+    g.fillStyle = P.plank; g.fillRect(x + 3, sy + 12, w - 6, 0.8);
+    awning(g, x + 1, sy - 6, w - 2, P, 4.5);
+  }
+  // ground contact shadow and edges
+  const ao = g.createLinearGradient(0, gyb - 10, 0, gyb); ao.addColorStop(0, rgba(P.shade, 0)); ao.addColorStop(1, rgba(P.shade, 0.3));
+  g.fillStyle = ao; g.fillRect(x, gyb - 10, w, 10);
+  g.fillStyle = rgba(P.shade, 0.35); g.fillRect(x + w - 0.6, y + 3.2, 0.6, h - 3.2); g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(x, y + 3.2, 0.5, h - 3.2);
+  g.strokeStyle = rgba(P.shade, 0.7); g.lineWidth = 0.5; g.strokeRect(x - 1, y, w + 2, 3.2); g.beginPath(); g.moveTo(x, y + 3.2); g.lineTo(x, gyb); g.moveTo(x + w, y + 3.2); g.lineTo(x + w, gyb); g.stroke();
+}
+function paintKiosk(g, b, P, rnd) {
+  const { x, y, w, h } = b;
+  g.fillStyle = P.plank; g.fillRect(x, y, w, h);
+  for (let k = x; k < x + w; k += 3) { g.fillStyle = rgba(rnd() < 0.5 ? "#ffffff" : P.shade, 0.12); g.fillRect(k, y + 3, 3, h - 3); g.fillStyle = rgba(P.woodDk, 0.5); g.fillRect(k, y + 3, 0.3, h - 3); }
+  facadeShade(g, x, y, w, h, P);
+  g.fillStyle = P.woodDk; g.fillRect(x - 1, y, w + 2, 2.6); g.fillStyle = P.plankLt; g.fillRect(x - 1, y, w + 2, 0.6);
+  // the counter, with gas bottles inside
+  g.fillStyle = mix(P.woodDk, P.shade, 0.3); g.fillRect(x + 3, y + 19, w - 6, h - 21);
+  for (let i = 0; i < Math.floor((w - 8) / 5); i++) {
+    const bx = x + 5 + i * 5, by = y + 20.5;
+    g.fillStyle = i % 2 ? "#e9e4dc" : "#d4483c"; roundRectP(g, bx, by, 3.6, h - 23, 1.2); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.4)"; g.fillRect(bx + 0.6, by + 0.8, 0.6, h - 25);
+    g.fillStyle = "#555"; g.fillRect(bx + 1.2, by - 0.8, 1.2, 0.9);
+  }
+  awning(g, x - 1, y + 2.6, w + 2, P, 3.5);
+  g.fillStyle = rgba(P.shade, 0.3); g.fillRect(x, y + h - 2, w, 2);
+}
+function paintTower(g, b, P, rnd, big) {
+  const { x, y, w, h } = b, cx = x + w / 2;
+  // a round tower: banded, shaded like a cylinder
+  const band = big ? 14 : 10;
+  for (let k = y + 12; k < y + h; k += band) { g.fillStyle = Math.round((k - y - 12) / band) % 2 ? P.awB : "#fbf6ee"; g.fillRect(x + 1, k, w - 2, Math.min(band, y + h - k)); }
+  const cyl = g.createLinearGradient(x, 0, x + w, 0);
+  const lx = P.sun.x < GW / 2;
+  cyl.addColorStop(0, rgba(P.shade, lx ? 0.05 : 0.4)); cyl.addColorStop(lx ? 0.3 : 0.7, "rgba(255,255,255,0.25)"); cyl.addColorStop(1, rgba(P.shade, lx ? 0.45 : 0.05));
+  g.fillStyle = cyl; g.fillRect(x + 1, y + 12, w - 2, h - 12);
+  for (let k = y + 22; k < y + h - 10; k += big ? 22 : 18) { g.fillStyle = P.glass; g.fillRect(cx - 1, k, 2, 3); g.fillStyle = P.stone; g.fillRect(cx - 1.4, k + 3, 2.8, 0.5); }
+  // gallery, lamp room and cap
+  g.fillStyle = P.woodDk; g.fillRect(x, y + 10, w, 2.2); g.fillStyle = rgba("#ffffff", 0.4); g.fillRect(x, y + 10, w, 0.5);
+  for (let k = x + 0.6; k < x + w; k += 1.6) { g.fillStyle = P.woodDk; g.fillRect(k, y + 7.4, 0.4, 2.6); }
+  g.fillStyle = P.woodDk; g.fillRect(x, y + 7.2, w, 0.5);
+  const lamp = g.createLinearGradient(0, y + 3, 0, y + 10); lamp.addColorStop(0, "#fff8d8"); lamp.addColorStop(1, P.lit ? "#ffcf7a" : "#d8ecff");
+  g.fillStyle = lamp; g.fillRect(x + 3, y + 3.2, w - 6, 4.2);
+  g.fillStyle = P.woodDk; for (let k = x + 3; k <= x + w - 3; k += (w - 6) / 3) g.fillRect(k - 0.2, y + 3.2, 0.4, 4.2);
+  g.fillStyle = P.awB; g.beginPath(); g.moveTo(x + 1.5, y + 3.4); g.quadraticCurveTo(cx, y - 1.4, x + w - 1.5, y + 3.4); g.closePath(); g.fill();
+  g.fillStyle = rgba("#ffffff", 0.3); g.beginPath(); g.ellipse(cx - w * 0.15, y + 1.6, w * 0.18, 0.6, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = P.woodDk; g.fillRect(cx - 0.3, y - 0.2, 0.6, 1.4);
+  decor.beam = [cx, y + 5.3];
+  g.fillStyle = P.stone; g.fillRect(x - 1, y + h - 7, w + 2, 7);
+  g.fillStyle = rgba(P.stoneDk, 0.7); for (let k = 0; k < 3; k++) for (let j = 0; j < w + 2; j += 3) g.fillRect(x - 1 + j + (k % 2) * 1.5, y + h - 7 + k * 2.3, 0.3, 2.3);
+  g.fillRect(x - 1, y + h - 4.7, w + 2, 0.3); g.fillRect(x - 1, y + h - 2.4, w + 2, 0.3);
+  g.fillStyle = "rgba(255,255,255,0.45)"; g.fillRect(x - 1, y + h - 7, w + 2, 0.4);
+  if (big) { g.fillStyle = P.woodDk; roundRectP(g, cx - 2, y + h - 12, 4, 12, 1.8); g.fill(); g.fillStyle = rgba(P.plankLt, 0.5); g.fillRect(cx - 1.4, y + h - 10.5, 0.4, 9); }
+}
+function paintMast(g, b, P) {
+  const { x, y, w, h } = b;
+  const m = g.createLinearGradient(x, 0, x + w, 0); m.addColorStop(0, P.woodDk); m.addColorStop(0.4, P.plank); m.addColorStop(1, P.woodDk);
+  g.fillStyle = m; g.fillRect(x + 1, y, w - 2, h);
+  g.fillStyle = rgba(P.woodDk, 0.6); for (let k = y + 8; k < y + h; k += 16) { g.fillRect(x + 0.5, k, w - 1, 1.6); g.fillStyle = rgba("#ffffff", 0.2); g.fillRect(x + 0.5, k, w - 1, 0.4); g.fillStyle = rgba(P.woodDk, 0.6); }
+  g.strokeStyle = rgba(P.plankLt, 0.8); g.lineWidth = 0.45; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo(x + 1, y + 14 + k * 1.2); g.lineTo(x + w - 1, y + 15 + k * 1.2); } g.stroke();
+}
+function paintDeck(g, b, P) {
+  const { x, y, w, h } = b;
+  g.fillStyle = P.plank; g.fillRect(x, y, w, h);
+  g.fillStyle = P.plankLt; g.fillRect(x, y, w, 0.8);
+  g.fillStyle = rgba(P.woodDk, 0.6); for (let k = x + 4; k < x + w; k += 5) g.fillRect(k, y + 0.8, 0.35, h - 0.8);
+  g.fillStyle = P.woodDk; g.fillRect(x, y + h - 1.2, w, 1.2);
+  g.strokeStyle = P.woodDk; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x + 4, y + h); g.lineTo(x + w / 2 - 3, y + h + 8); g.moveTo(x + w - 4, y + h); g.lineTo(x + w / 2 + 3, y + h + 8); g.stroke();
+}
+function paintPier(g, b, P, rnd) {
+  const { y } = b;
+  for (let px = 6; px < GW; px += 26) {
+    const pg = g.createLinearGradient(px, 0, px + 4, 0); pg.addColorStop(0, P.wood); pg.addColorStop(1, P.woodDk);
+    g.fillStyle = pg; g.fillRect(px, y + 5, 4, GH - y);
+    g.fillStyle = rgba(P.seaHi, 0.25); g.fillRect(px - 1, 214 + (px % 3), 6, 0.5);
+  }
+  g.strokeStyle = rgba(P.woodDk, 0.9); g.lineWidth = 0.8;
+  g.beginPath(); for (let px = 6; px + 26 < GW; px += 26) { g.moveTo(px + 4, y + 7); g.lineTo(px + 26, y + 18); g.moveTo(px + 26, y + 7); g.lineTo(px + 4, y + 18); } g.stroke();
+  g.fillStyle = P.plank; g.fillRect(0, y, GW, 6);
+  for (let px = 0; px < GW; px += 7) { g.fillStyle = rgba(rnd() < 0.5 ? "#ffffff" : P.woodDk, 0.12); g.fillRect(px, y + 0.8, 7, 4.6); g.fillStyle = rgba(P.woodDk, 0.6); g.fillRect(px, y + 0.8, 0.35, 5); }
+  g.fillStyle = P.plankLt; g.fillRect(0, y, GW, 0.8);
+  g.fillStyle = P.woodDk; g.fillRect(0, y + 5, GW, 1.2);
+}
+function quay(g, P, rnd) {
+  const y = 212;
+  g.fillStyle = P.groundDk; g.fillRect(0, y, GW, GH - y);
+  for (let row = 0; row < 6; row++) {
+    const ry = y + 3.4 + row * 2.4, off = (row % 2) * 2.2;
+    for (let cx = -off; cx < GW; cx += 4.4) {
+      const t = rnd();
+      g.fillStyle = mix(P.ground, t < 0.5 ? P.groundLt : P.groundDk, 0.25 + rnd() * 0.3); roundRectP(g, cx + 0.3, ry + 0.3, 3.8, 1.9, 0.8); g.fill();
+      g.fillStyle = rgba("#ffffff", 0.16); g.fillRect(cx + 0.8, ry + 0.5, 2.2, 0.35);
+    }
+  }
+  for (let i = 0; i < 5; i++) { const px = rnd() * GW, py = y + 7 + rnd() * 8; g.fillStyle = rgba(P.sky[2], 0.45); g.beginPath(); g.ellipse(px, py, 4 + rnd() * 6, 0.9, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = rgba("#ffffff", 0.3); g.fillRect(px - 2, py - 0.2, 2.5, 0.3); }
+  g.fillStyle = P.stone; g.fillRect(0, y, GW, 3);
+  for (let k = 0; k < GW; k += 9) { g.fillStyle = rgba(P.stoneDk, 0.7); g.fillRect(k, y, 0.4, 3); }
+  g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(0, y, GW, 0.5);
+  g.fillStyle = rgba(P.shade, 0.35); g.fillRect(0, y + 3, GW, 0.6);
+}
+function beach(g, P, rnd) {
+  const y = 212;
+  const sg = g.createLinearGradient(0, y, 0, GH); sg.addColorStop(0, P.groundLt); sg.addColorStop(1, P.ground);
+  g.fillStyle = sg; g.fillRect(0, y, GW, GH - y);
+  g.strokeStyle = rgba(P.groundDk, 0.55); g.lineWidth = 0.35;
+  for (let i = 0; i < 26; i++) { const x = rnd() * GW, yy = y + 3 + rnd() * 12, w = 6 + rnd() * 14; g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + w / 2, yy - 1, x + w, yy); g.stroke(); }
+  for (let i = 0; i < 140; i++) { g.fillStyle = rgba(rnd() < 0.5 ? "#ffffff" : P.groundDk, 0.35); g.fillRect(rnd() * GW, y + rnd() * 16, 0.4, 0.4); }
+  for (let i = 0; i < 6; i++) { const x = rnd() * GW, yy = y + 5 + rnd() * 9; g.fillStyle = pick(["#ffe9e0", "#f7c6b8", "#fff8ea"]); g.beginPath(); g.ellipse(x, yy, 1, 0.7, 0, Math.PI, 0); g.fill(); }
+  const wet = g.createLinearGradient(0, y, 0, y + 4); wet.addColorStop(0, rgba(P.groundDk, 0.55)); wet.addColorStop(1, rgba(P.groundDk, 0));
+  g.fillStyle = wet; g.fillRect(0, y, GW, 4);
+  g.fillStyle = "rgba(255,255,255,0.75)"; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= GW; x += 4) g.lineTo(x, y + 0.6 + Math.sin(x * 0.37) * 0.35 + rnd() * 0.3); g.lineTo(GW, y); g.closePath(); g.fill();
+  // a sandcastle, a bucket and two starfish, all below the walking line
+  const sx = 72, sy = y + 12;
+  g.fillStyle = P.groundDk; g.fillRect(sx - 6, sy - 3, 12, 3); g.fillRect(sx - 5, sy - 6, 3, 3); g.fillRect(sx + 2, sy - 6, 3, 3); g.fillRect(sx - 1.5, sy - 8, 3, 5);
+  g.fillStyle = P.groundLt; g.fillRect(sx - 6, sy - 3, 12, 0.5); g.fillRect(sx - 5, sy - 6, 3, 0.5); g.fillRect(sx + 2, sy - 6, 3, 0.5); g.fillRect(sx - 1.5, sy - 8, 3, 0.5);
+  g.fillStyle = "#e2574a"; g.beginPath(); g.moveTo(sx, sy - 11); g.lineTo(sx + 2.4, sy - 10.2); g.lineTo(sx, sy - 9.4); g.fill(); g.fillStyle = P.woodDk; g.fillRect(sx - 0.15, sy - 11, 0.3, 3);
+  g.fillStyle = "#2f6fb0"; g.beginPath(); g.moveTo(sx + 9, sy - 4); g.lineTo(sx + 13, sy - 4); g.lineTo(sx + 12.4, sy); g.lineTo(sx + 9.6, sy); g.fill(); g.fillStyle = "rgba(255,255,255,0.4)"; g.fillRect(sx + 9.6, sy - 3.6, 0.5, 3.2);
+  for (const [fx0, fy0] of [[40, y + 9], [330, y + 13]]) { g.fillStyle = "#f08a5a"; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.7 : 1.8; g.lineTo(fx0 + Math.cos(a) * r, fy0 + Math.sin(a) * r * 0.7); } g.closePath(); g.fill(); }
+}
+function nearWater(g, P, rnd) {
+  const y = 204;
+  const wg = g.createLinearGradient(0, y, 0, GH); wg.addColorStop(0, rgba(P.sea[1], 0.5)); wg.addColorStop(1, rgba(P.sea[1], 0.9));
+  g.fillStyle = wg; g.fillRect(0, y, GW, GH - y);
+  for (let i = 0; i < 90; i++) decor.wglints.push({ x: rnd() * GW, y: y + 2 + rnd() * (GH - y - 2), w: 1.5 + rnd() * 5, ph: rnd() * 6.28, sp: 1 + rnd() * 2.5, warm: rnd() < 0.6 });
+}
+function cloudCeiling(g, P, rnd) {
+  const lx = P.sun.x < GW / 2 ? -1 : 1, under = P.sun.y > 90;
+  for (const [a, b] of [[-14, GATE.x0 + 4], [GATE.x1 - 4, GW + 14]]) {
+    const pts = [];
+    for (let x = a + 2; x < b - 2; x += 10 + rnd() * 7) {
+      const edge = Math.min(x - a, b - x), r = 7.5 + rnd() * 5.5 - (edge < 10 ? 3 : 0);
+      pts.push([x, 22.5 - r * 0.92 - rnd() * 1.6, r]);
+    }
+    const n0 = pts.length;
+    for (let i = 0; i + 1 < n0; i++) if (rnd() < 0.55) { const [x1, y1, r1] = pts[i], [x2, y2, r2] = pts[i + 1], r = Math.min(r1, r2) * 0.5; pts.push([(x1 + x2) / 2, 23 - r * 0.95, r]); }
+    g.save(); g.beginPath(); g.rect(a - 10, -10, b - a + 20, 40); g.clip();
+    g.fillStyle = P.cloudSh; g.fillRect(a, -5, b - a, 14); for (const [x, y, r] of pts) circle(g, x, y, r);
+    g.fillStyle = P.cloud; g.fillRect(a, -5, b - a, 10); for (const [x, y, r] of pts) circle(g, x + lx * r * 0.08, y - r * (under ? 0.08 : 0.2), r * 0.86);
+    for (const [x, y, r] of pts) {
+      const gr = under ? g.createRadialGradient(x + lx * r * 0.2, y + r * 0.85, 0, x, y + r * 0.6, r * 1.05) : g.createRadialGradient(x + lx * r * 0.3, y - r * 0.5, 0, x, y - r * 0.3, r * 0.9);
+      gr.addColorStop(0, rgba(under ? P.rim : P.cloudLt, 0.75)); gr.addColorStop(1, rgba(under ? P.rim : P.cloudLt, 0));
+      g.fillStyle = gr; circle(g, x, y, r * 0.98);
+    }
+    const sg = g.createLinearGradient(0, 0, 0, 14); sg.addColorStop(0, rgba(P.cloudSh, 0.55)); sg.addColorStop(1, rgba(P.cloudSh, 0));
+    g.fillStyle = sg; g.fillRect(a - 10, 0, b - a + 20, 14);
+    g.restore();
+  }
+}
+
+// Bunting: a sagging string of triangular flags, alternating light and dark; in the evening, bulbs between them.
+function bunting(t, P) {
+  for (const [x0, y0, x1, y1] of S.L.strings) {
+    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.floor(len / 6));
+    const pt = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * (6 + len * 0.04) + Math.sin(t * 1.3 + x0) * 0.4 * Math.sin(u * Math.PI)];
+    ctx.strokeStyle = P.string; ctx.lineWidth = 0.4; ctx.beginPath();
+    for (let i = 0; i <= 24; i++) { const [x, y] = pt(i / 24); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    for (let i = 1; i < n; i++) {
+      const u = i / n, [x, y] = pt(u), sway = REDUCED ? 0 : Math.sin(t * 2.6 + i * 1.3 + x0) * 0.8;
+      ctx.fillStyle = i % 2 ? P.flagA : P.flagB;
+      ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x + 1.6, y); ctx.lineTo(x + sway * 0.5, y + 3.6); ctx.closePath(); ctx.fill();
+      if (P.bulbs && i % 2 === 0) {
+        const on = 0.65 + 0.35 * Math.sin(t * 2 + i * 1.9);
+        ctx.fillStyle = rgba("#ffe7a8", on.toFixed(2)); circle(ctx, x, y + 0.6, 0.7);
+      }
+    }
+  }
+}
+function glow(x, y, r, col, a) {
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// ===================================================================================================================
+// Frame
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!S.paused) step(dt);
+  render(dt);
+  requestAnimationFrame(frame);
+}
+function step(dt) {
+  S.t += dt;
+  let inp;
+  if (S.mode === "demo") { inp = pilot(); if (inp.gear !== S.f.gear && S.f.alive) toggleGear(); readPad(); }
+  else {
+    inp = humanInput(); S.idle += dt;
+    if (gearPressed && S.f.alive) toggleGear();
+    if (S.idle > 30) toDemo();
+  }
+  gearPressed = false;
+  const n = 3;
+  for (let i = 0; i < n; i++) updateBalloon(dt / n, inp);
+  updateFares(dt);
+  updateHazards(dt);
+  if (S.carry) { const k = KINDS[S.carry.kind]; S.carry.tip = Math.max(0, S.carry.tip - k.drain * dt); }
+  if (S.fbub) { S.fbub.t -= dt; if (S.fbub.t <= 0) S.fbub = null; }
+  for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.life -= dt; }
+  S.parts = S.parts.filter((p) => p.life > 0);
+  for (const fl of S.floats) { fl.t -= dt; fl.y -= 12 * dt; }
+  S.floats = S.floats.filter((fl) => fl.t > 0);
+  if (S.banner) { S.banner.t -= dt; if (S.banner.t <= 0) S.banner = null; }
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 8);
+  if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3);
+  if (S.hintT > 0) S.hintT -= dt;
+  S.gateT = clamp(S.gateT + (S.gateOpen ? dt : -dt) * 1.4, 0, 1);
+  if (S.endT <= 0 && S.gameOverT <= 0) {
+    S.clock += dt;
+    if (S.clock >= CFG.day) { S.banner = { text: "THE CLOCK STRIKES", sub: "the shift is over", t: 3 }; S.endT = 3; S.endKind = "clock"; sfx.clock(); }
+  }
+  if (S.f.alive && S.f.gas < 20 && !S.f.landed) { S.f.warnT = (S.f.warnT || 0) - dt; if (S.f.warnT <= 0) { S.f.warnT = 1.6; sfx.lowGas(); } }
+  if (!S.f.alive && !S.f.gone && S.gameOverT <= 0) { S.respawn -= dt; if (S.respawn <= 0) spawnBalloon(false); }
+  if (S.gameOverT > 0) { S.gameOverT -= dt; if (S.gameOverT <= 0) loadLayout(S.li, true); }
+  if (S.endT > 0) { S.endT -= dt; if (S.endT <= 0) { loadLayout(S.li + 1, false); Music.retune(); } }
+  Music.follow(dt);
+}
+function toggleGear() { const f = S.f; f.gear = !f.gear; sfx.gear(f.gear); if (f.landed) f.y += f.gear ? -GEARO : GEARO; }
+
+// ===================================================================================================================
+// Render
+function sprite(g, slot, x, y, opts = {}) {
+  const e = entry(slot); if (!e) return;
+  const img = opts.white && whites[e.id] ? whites[e.id] : images[e.id];
+  if (!img || (img.complete === false)) return;
+  g.save(); g.globalAlpha = opts.alpha ?? 1;
+  g.translate(Math.round(x), Math.round(y)); if (opts.flip) g.scale(-1, 1); if (opts.sy) g.scale(1, opts.sy);
+  g.drawImage(img, -8, -8); g.restore();
+}
+// The landing legs take the basket's own colours from the chosen balloon sprite: its main tone and its darkest edge.
+let legs = { id: null, main: "#8a5a3a", dark: "#3a2418" };
+function legColours() {
+  const e = entry("balloon"); if (!e || legs.id === e.id) return legs;
+  const img = images[e.id]; if (!img || !img.complete || !img.naturalWidth) return legs;
+  const c = mk(16, 16), g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 12, 16, 4).data, count = {};
+  let dark = null, dl = 1e9;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, k = "#" + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("");
+    if (l < dl) { dl = l; dark = k; }
+    if (l > 45) count[k] = (count[k] || 0) + 1;
+  }
+  const main = Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0];
+  legs = { id: e.id, main: main || legs.main, dark: dark || legs.dark };
+  return legs;
+}
+function drawLegs(g, f) {
+  const X = Math.round(f.x), Y = Math.round(f.y), L = legColours();
+  g.fillStyle = L.dark;
+  g.fillRect(X - 3, Y + 8, 1, 1); g.fillRect(X - 4, Y + 9, 1, 1); g.fillRect(X + 2, Y + 8, 1, 1); g.fillRect(X + 3, Y + 9, 1, 1);
+  g.fillRect(X - 7, Y + 10, 6, 1); g.fillRect(X + 1, Y + 10, 6, 1);
+  g.fillStyle = L.main;
+  g.fillRect(X - 2, Y + 8, 1, 1); g.fillRect(X - 3, Y + 9, 1, 1); g.fillRect(X + 1, Y + 8, 1, 1); g.fillRect(X + 2, Y + 9, 1, 1);
+  g.fillRect(X - 6, Y + 10, 4, 1); g.fillRect(X + 2, Y + 10, 4, 1);
+}
+function edgeArrow(g, h, t) {
+  if (h.state !== "warn" || (!REDUCED && Math.floor(t * 8) % 2)) return;
+  const left = h.dir > 0, x = left ? 3 : GW - 4, y = Math.round(h.lane);
+  g.fillStyle = "#120d24"; g.fillRect(left ? x - 1 : x - 7, y - 5, 9, 11);
+  g.fillStyle = "#ffffff";
+  for (let i = 0; i < 4; i++) g.fillRect(left ? x + i : x - i, y - 3 + i, 1, 7 - i * 2);
+  g.fillRect(left ? x + 5 : x - 6, y - 3, 1, 4); g.fillRect(left ? x + 5 : x - 6, y + 2, 1, 1);
+}
+function render(dt) {
+  const P = PAL(), f = S.f, t = S.t;
+  const sh = S.shake > 0 && !REDUCED ? [Math.round(rand(-S.shake, S.shake)), Math.round(rand(-S.shake, S.shake))] : [0, 0];
+  const ox = sh[0] * Z, oy = sh[1] * Z;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+  ctx.fillStyle = P.sky[0]; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(back, ox, oy);
+  // ---- live, between the sky and the town: glints, far birds, festival balloons, drifting clouds
+  ctx.setTransform(Z, 0, 0, Z, ox, oy);
+  const drift = S.paused ? 0 : dt;
+  for (const gl of decor.glints) { const a = Math.max(0, Math.sin(t * gl.sp + gl.ph)); if (a > 0.2) { ctx.fillStyle = rgba(P.seaHi, (a * 0.9).toFixed(2)); ctx.fillRect(gl.x - gl.w / 2, gl.y, gl.w, 0.4); } }
+  ctx.strokeStyle = rgba(P.far, 0.8); ctx.lineWidth = 0.35;
+  for (const b of decor.birds) {
+    b.x += b.vx * drift; if (b.x > GW + 10) b.x = -10;
+    const fl = Math.sin(t * 6 + b.ph) * 0.8;
+    ctx.beginPath(); ctx.moveTo(b.x - b.s, b.y - fl); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x + b.s, b.y - fl); ctx.stroke();
+  }
+  for (const b of decor.balloons) {
+    b.x += b.vx * drift * 0.6; if (b.x > GW + b.size) b.x = -b.size;
+    const y = b.y + Math.sin(t * 0.4 + b.ph) * 1.5, w = b.c.width / Z, h = b.c.height / Z;
+    ctx.drawImage(b.c, b.x - w / 2, y - h / 2, w, h);
+    if (P.bulbs) {
+      if (b.burn <= 0 && Math.random() < drift * 0.12) b.burn = 0.6 + Math.random() * 0.8;
+      if (b.burn > 0) { b.burn -= drift; ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(b.x, y - b.size * 0.1, b.size * 0.75, "#ffb060", 0.35 * Math.min(1, b.burn * 3)); ctx.restore(); }
+    }
+  }
+  for (const c of decor.clouds) {
+    c.x += c.vx * drift; if (c.x > GW + 20) c.x = -c.w - c.h * 2;
+    ctx.globalAlpha = c.a; ctx.drawImage(c.c, c.x - c.h, c.y - c.h * 1.2, c.c.width / Z, c.c.height / Z); ctx.globalAlpha = 1;
+  }
+  // ---- the town and the rooftops
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(front, ox, oy);
+  ctx.setTransform(Z, 0, 0, Z, ox, oy);
+  for (const gl of decor.wglints) { const a = Math.max(0, Math.sin(t * gl.sp + gl.ph)); if (a > 0.15) { ctx.fillStyle = rgba(gl.warm ? "#ffc684" : P.seaHi, (a * 0.7).toFixed(2)); ctx.fillRect(gl.x - gl.w / 2 + Math.sin(t + gl.ph) * 0.6, gl.y, gl.w, 0.45); } }
+  // sun rays fall across the town
+  if (P.rays && !REDUCED) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) {
+      const a = (i - 2) * 0.22 + Math.sin(t * 0.07 + i) * 0.03 + (P.sun.x < GW / 2 ? 0.55 : -0.55), len = 340;
+      const al = P.rays * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 1.7));
+      const gr = ctx.createLinearGradient(P.sun.x, P.sun.y, P.sun.x + Math.sin(a) * len, P.sun.y + Math.cos(a) * len);
+      gr.addColorStop(0, rgba(P.sun.glow, al)); gr.addColorStop(1, rgba(P.sun.glow, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(P.sun.x, P.sun.y);
+      ctx.lineTo(P.sun.x + Math.sin(a - 0.05) * len, P.sun.y + Math.cos(a - 0.05) * len); ctx.lineTo(P.sun.x + Math.sin(a + 0.05) * len, P.sun.y + Math.cos(a + 0.05) * len); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // evening: lit windows and the lighthouse glow
+  if (P.lit) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (const [x, y, w, a] of decor.wins) glow(x, y, w * 1.6 + 2, "#ffb060", a);
+    ctx.restore();
+  }
+  bunting(t, P);
+  // the gap in the clouds: puffs close it; they part for the last fare
+  const gx = (GATE.x0 + GATE.x1) / 2;
+  if (S.gateT > 0) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    glow(gx, 16, 30 + S.gateT * 8, "#fff3c8", 0.45 * S.gateT);
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = rgba("#fff3c8", (0.06 * S.gateT * (0.6 + 0.4 * Math.sin(t * 2 + i))).toFixed(3)); ctx.beginPath(); ctx.moveTo(gx - 10 + i * 5, 18); ctx.lineTo(gx - 16 + i * 8, 90); ctx.lineTo(gx - 12 + i * 8, 90); ctx.lineTo(gx - 8 + i * 5, 18); ctx.fill(); }
+    ctx.restore();
+  }
+  for (let i = 0; i < 3; i++) {
+    const p = decor.puffs[i]; if (!p) continue;
+    const side = i === 0 ? -1 : i === 2 ? 1 : (S.gateT > 0 ? -0.2 : 0);
+    const x = gx - p.w / 2 + (i - 1) * 9 + side * S.gateT * 28, y = 9 + i % 2 * 2 - S.gateT * (i === 1 ? 16 : 0) + Math.sin(t * 0.8 + i) * 0.5;
+    ctx.globalAlpha = 1 - (i === 1 ? S.gateT : S.gateT * 0.4);
+    ctx.drawImage(p.c, x - p.h, y - p.h * 1.2, p.c.width / Z, p.c.height / Z);
+  }
+  ctx.globalAlpha = 1;
+  // pad numbers and lamps
+  for (const id in pads) {
+    const p = pads[id];
+    if (P.bulbs) { ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(p.cx, p.y + 12, 12 + Math.sin(t * 2 + p.cx), "#ffb060", 0.3); ctx.restore(); }
+    ctx.fillStyle = P.plateInk; ctx.font = `${id === "0" ? 6 : 8}px ${FG}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(id === "0" ? "GAS" : String(id), p.cx, p.y + 12.9);
+  }
+  if (decor.beam && P.lit) { ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(decor.beam[0], decor.beam[1], 14, "#ffe2a0", 0.5); ctx.restore(); }
+  if (S.banner) {
+    ctx.globalAlpha = clamp(S.banner.t * 2, 0, 0.95);
+    ctx.font = `22px ${FT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = P.plateInk; ctx.strokeText(S.banner.text, GW / 2, 92); ctx.fillStyle = P.accent; ctx.fillText(S.banner.text, GW / 2, 92);
+    if (S.banner.sub) { ctx.font = `10px ${FG}`; ctx.strokeText(S.banner.sub, GW / 2, 112); ctx.fillStyle = P.ink; ctx.fillText(S.banner.sub, GW / 2, 112); }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- sprites at 1x, pixel art
+  const g = fx.getContext("2d");
+  g.clearRect(0, 0, GW, GH);
+  const op = padOf(0); sprite(g, "gas", op.x1 - 7, op.y - 8);
+  for (const c of S.coins) sprite(g, "coin", c.x, c.y + Math.sin(t * 3 + c.x) * 1.5);
+  for (const c of S.patches) sprite(g, "patch", c.x, c.y + Math.sin(t * 2.4 + c.x) * 1.5);
+  for (const h of S.hz) {
+    if (h.type === "kite") { g.strokeStyle = P.string; g.lineWidth = 1; g.beginPath(); g.moveTo(h.ax + 0.5, h.ay); g.quadraticCurveTo((h.ax + h.x) / 2, Math.max(h.ay, h.y) + 6, h.x + 0.5, h.y + 6); g.stroke(); sprite(g, "kite", h.x, h.y); }
+    else if (h.type === "gull") sprite(g, "gull", h.x, h.y, { flip: h.dir > 0, sy: 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 7)) });
+    else if (h.type === "plane") { edgeArrow(g, h, t); if (h.state === "fly") { sprite(g, "plane", h.x, h.y, { flip: h.dir > 0 }); if (Math.random() < 0.5) part(h.x - h.dir * 9, h.y + rand(-1, 1), -h.dir * 10, rand(-3, 3), 0.6, "#ffffff", 1, 0); } }
+    else if (h.type === "geese") { edgeArrow(g, h, t); if (h.state === "fly") for (const [dx, dy] of GEESE) sprite(g, "goose", h.x - h.dir * dx, h.y + dy, { flip: h.dir > 0, sy: 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 6 + dx)) }); }
+    else if (h.type === "rocket") {
+      g.fillStyle = P.woodDk; g.fillRect(h.x - 3, h.base - 5, 6, 5); g.fillStyle = P.plank; g.fillRect(h.x - 3, h.base - 5, 6, 1);
+      if (h.state === "warn") {
+        g.fillStyle = "#ffffff"; for (let y = h.base - 16; y > h.top; y -= 6) if (Math.floor(t * 10) % 2 === 0 || REDUCED) g.fillRect(h.x, y, 1, 2);
+        g.fillStyle = P.plateInk; g.fillRect(h.x - 3, h.base - 31, 7, 9); g.fillStyle = "#ffffff"; g.fillRect(h.x - 2, h.base - 30, 5, 7); g.fillStyle = P.plateInk; g.fillRect(h.x, h.base - 29, 1, 3); g.fillRect(h.x, h.base - 25, 1, 1);
+      }
+      if (h.state !== "burst") sprite(g, "rocket", h.x, h.y, { white: h.state === "warn" && Math.floor(t * 12) % 2 === 0 && !REDUCED });
+    }
+  }
+  for (const p of S.pax) drawFare(g, p);
+  if (f.alive) {
+    const blink = f.inv > 0 && Math.floor(t * 14) % 2 === 0;
+    if (f.gear && !blink) drawLegs(g, f);
+    if (!blink) sprite(g, "balloon", f.x, f.y, { white: f.flash > 0 });
+    if (S.carry) badge(g, S.carry.kind, f.x + 8, f.y - 8);
+    if (f.gear && !f.landed && f.vy > 0) chevrons(g, f);
+  }
+  for (const p of S.parts) { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.fillStyle = p.color; g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size); }
+  g.globalAlpha = 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fx, ox, oy, GW * Z, GH * Z);
+  ctx.imageSmoothingEnabled = true;
+  // ---- light on top: the burner, firework flashes, then the vignette
+  ctx.setTransform(Z, 0, 0, Z, ox, oy);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  if (f.alive && f.heat > 0.05) glow(f.x, f.y + 1, 10 + f.heat * 10, f.gas > 0 ? "#ffb050" : "#a08070", 0.42 * f.heat);
+  if (S.flash > 0) { ctx.fillStyle = rgba("#ffe8c0", (0.12 * S.flash).toFixed(3)); ctx.fillRect(0, 0, GW, GH); }
+  ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(vig, 0, 0);
+  ctx.setTransform(Z, 0, 0, Z, ox, oy);
+  for (const p of S.pax) if (p.say) bubble(p.x, p.y - 12, p.say.text);
+  if (S.fbub && f.alive) bubble(f.x, f.y - 14, S.fbub.text);
+  for (const fl of S.floats) { ctx.globalAlpha = clamp(fl.t * 1.5, 0, 1); ctx.font = `8px ${FG}`; ctx.textAlign = "center"; ctx.lineWidth = 2; ctx.strokeStyle = "rgba(10,6,24,0.9)"; ctx.strokeText(fl.text, fl.x, fl.y); ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y); }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(Z, 0, 0, Z, 0, 0);
+  hud(P);
+  if (S.device === "touch" && S.mode === "you") touchUi(P);
+  if (S.paused) { ctx.fillStyle = "rgba(6,4,18,0.7)"; ctx.fillRect(0, BAR, GW, GH - BAR); ctx.font = `20px ${FT}`; ctx.textAlign = "center"; ctx.fillStyle = P.ink; ctx.fillText("PAUSED", GW / 2, 104); ctx.font = `8px ${FG}`; ctx.fillStyle = P.dim; ctx.fillText(S.device === "touch" ? "tap II to resume" : S.device === "pad" ? "Start to resume" : "P to resume", GW / 2, 124); }
+}
+function drawFare(g, p) {
+  const k = KINDS[p.kind];
+  const bob = p.state === "walk" ? Math.abs(Math.sin(p.t * 12)) * -1.5 : Math.sin(p.t * 3) * 0.7;
+  const sy = p.duck > 0 ? 0.6 : 1;
+  sprite(g, p.kind, p.x, p.y + bob + (p.duck > 0 ? 3 : 0), { alpha: p.alpha ?? 1, sy });
+  if (k.badge && (p.alpha ?? 1) > 0.5) badge(g, p.kind, p.x + 7, p.y - 9);
+  if (p.dest === "UP" && p.state !== "leave") { g.fillStyle = "#ffffff"; g.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 20, 2, 5); g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 19, 4, 1); }
+}
+function badge(g, kind, x, y) {
+  const k = KINDS[kind]; if (!k.badge) return;
+  x = Math.round(x); y = Math.round(y);
+  g.fillStyle = "#120d24"; g.fillRect(x - 1, y - 1, 7, 5);
+  g.fillStyle = "#ffffff";
+  if (k.badge === "fast") { for (const ox of [0, 3]) { g.fillRect(x + ox, y, 1, 1); g.fillRect(x + ox + 1, y + 1, 1, 1); g.fillRect(x + ox, y + 2, 1, 1); } }
+  else { g.fillRect(x, y + 1, 1, 1); g.fillRect(x + 1, y, 2, 1); g.fillRect(x + 3, y + 1, 1, 1); g.fillRect(x + 4, y, 1, 1); }
+}
+function chevrons(g, f) {
+  const vy = f.vy, n = vy < CFG.feather ? 1 : vy < CFG.soft ? 2 : 3;
+  const x = Math.round(f.x) + 10, y0 = Math.round(f.y) - 2;
+  for (let i = 0; i < n; i++) {
+    const y = y0 + i * 4;
+    g.fillStyle = "#120d24"; g.fillRect(x - 1, y - 1, 7, 4);
+    g.fillStyle = "#ffffff"; g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 1, 1, 1); g.fillRect(x + 2, y + 2, 1, 1); g.fillRect(x + 3, y + 1, 1, 1); g.fillRect(x + 4, y, 1, 1);
+  }
+  if (vy >= CFG.bump && Math.floor(S.t * 10) % 2 === 0) { g.fillStyle = "#ffffff"; g.fillRect(x + 7, y0, 1, 7); g.fillRect(x + 7, y0 + 9, 1, 1); }
+}
+function bubble(x, y, text) {
+  ctx.font = `7px ${FG}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = Math.ceil(ctx.measureText(text).width) + 8, h = 11;
+  x = clamp(x, w / 2 + 3, GW - w / 2 - 3); y = Math.max(BAR + h / 2 + 2, y - 4);
+  ctx.fillStyle = "#120d24"; roundRect(x - w / 2 - 0.75, y - h / 2 - 0.75, w + 1.5, h + 1.5, 3.5); ctx.fill();
+  ctx.fillStyle = "#fbf3e4"; roundRect(x - w / 2, y - h / 2, w, h, 3); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 2.5, y + h / 2 - 0.5); ctx.lineTo(x + 2.5, y + h / 2 - 0.5); ctx.lineTo(x, y + h / 2 + 3); ctx.fill();
+  ctx.fillStyle = "#120d24"; ctx.fillText(text, x, y + 0.5);
+}
+function roundRect(x, y, w, h, r) { roundRectP(ctx, x, y, w, h, r); }
+function hud(P) {
+  const f = S.f;
+  ctx.fillStyle = P.hud; ctx.fillRect(0, 0, GW, BAR);
+  ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(0, BAR - 1, GW, 1);
+  ctx.fillStyle = P.clock; ctx.fillRect(0, BAR - 1, GW * clamp(S.clock / CFG.day, 0, 1), 1);
+  ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  // coins
+  ctx.strokeStyle = P.accent; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(7, 6.5, 3.5, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = P.accent; ctx.fillRect(6, 5.5, 2, 2);
+  ctx.font = `8px ${FG}`; ctx.fillStyle = P.ink; ctx.fillText(String(S.coinsTotal).padStart(4, "0"), 13, 7);
+  ctx.font = `7px ${FG}`; ctx.fillStyle = P.dim; ctx.fillText(`${S.L.n} ${S.L.name}`, 42, 7);
+  // fare
+  if (S.carry) {
+    const c = S.carry, k = KINDS[c.kind];
+    ctx.textAlign = "right"; ctx.fillStyle = P.ink; ctx.fillText(k.name, 168, 7);
+    ctx.textAlign = "center"; ctx.font = `8px ${FG}`; ctx.fillText(c.dest === "UP" ? "↑" : CIRC[c.dest], 176, 7);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(184, 4, 42, 5);
+    ctx.fillStyle = P.accent; ctx.fillRect(184, 4, 42 * clamp(c.tip / k.tip, 0, 1), 5);
+    ctx.fillStyle = P.hud; for (let i = 1; i < 4; i++) ctx.fillRect(184 + i * 10.5, 4, 0.5, 5);
+    ctx.textAlign = "left"; ctx.fillStyle = P.ink; ctx.font = `7px ${FG}`; ctx.fillText(`TIP ${Math.ceil(c.tip)}`, 229, 7);
+  } else {
+    const w = S.pax.filter((p) => p.state === "wait" || p.state === "walk");
+    if (w.length) { ctx.textAlign = "center"; ctx.fillStyle = P.dim; ctx.font = `7px ${FG}`; ctx.fillText("HAIL " + w.map((p) => p.dest === "UP" ? "↑" : CIRC[p.pad]).join(" "), 196, 7); }
+  }
+  // gas: a little bottle and a gauge
+  const low = f.gas < 20, ob = Math.floor(S.t * 4) % 2 === 0;
+  ctx.fillStyle = P.dim; roundRect(253, 4, 4, 6, 1.2); ctx.fill(); ctx.fillRect(254.2, 2.6, 1.6, 1.6);
+  ctx.strokeStyle = P.dim; ctx.lineWidth = 0.5; ctx.strokeRect(260, 4, 28, 5);
+  if (!(low && ob)) { ctx.fillStyle = P.ink; ctx.fillRect(260.5, 4.5, 27 * f.gas / CFG.gasMax, 4); }
+  if (low) { ctx.fillStyle = P.ink; ctx.font = `8px ${FG}`; ctx.textAlign = "left"; ctx.fillText("!", 290, 7); }
+  // patches: filled diamonds intact, hollow lost
+  for (let i = 0; i < CFG.hull; i++) { const x = 301 + i * 8; ctx.beginPath(); ctx.moveTo(x, 3); ctx.lineTo(x + 3, 6.5); ctx.lineTo(x, 10); ctx.lineTo(x - 3, 6.5); ctx.closePath(); if (i < f.hull) { ctx.fillStyle = P.ink; ctx.fill(); } else { ctx.strokeStyle = P.dim; ctx.lineWidth = 0.75; ctx.stroke(); } }
+  // balloons left
+  ctx.fillStyle = P.accent; ctx.beginPath(); ctx.ellipse(328, 5.4, 3, 3.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(327.2, 8.6, 1.6, 1.8);
+  ctx.fillStyle = P.ink; ctx.font = `7px ${FG}`; ctx.textAlign = "left"; ctx.fillText(`×${Math.max(0, S.lives)}`, 333, 7);
+  const sm = streakMul(); if (sm > 1) { ctx.fillStyle = P.accent; ctx.font = `8px ${FG}`; ctx.fillText(`×${sm}`, 352, 7); }
+  // speaker and pause
+  ctx.fillStyle = P.dim; ctx.fillRect(383, 5, 2, 3); ctx.beginPath(); ctx.moveTo(385, 5); ctx.lineTo(388, 3); ctx.lineTo(388, 10); ctx.lineTo(385, 8); ctx.fill();
+  ctx.strokeStyle = P.dim; ctx.lineWidth = 0.6; ctx.beginPath();
+  if (muted) { ctx.moveTo(390, 4.5); ctx.lineTo(394, 8.5); ctx.moveTo(394, 4.5); ctx.lineTo(390, 8.5); } else { ctx.arc(388.5, 6.5, 3, -0.8, 0.8); ctx.moveTo(392.6, 3.6); ctx.arc(388.5, 6.5, 5, -0.7, 0.7); }
+  ctx.stroke();
+  ctx.fillStyle = P.dim; ctx.fillRect(403, 3.5, 2, 6); ctx.fillRect(407, 3.5, 2, 6);
+  let hint = "";
+  if (S.mode === "demo") hint = "DEMO · click the screen to fly";
+  else if (S.hintT > 0) hint = S.device === "touch" ? "LEFT THUMB STEERS · TAP RIGHT FOR LEGS" : S.device === "pad" ? "STICK FLIES · A LEGS · START PAUSE" : "↑ BURNER · ← → FANS · SPACE LEGS · P PAUSE";
+  if (hint && Math.floor(S.t * 1.2) % 4 !== 3) { ctx.font = `7px ${FG}`; ctx.textAlign = "center"; const w = ctx.measureText(hint).width + 10; ctx.fillStyle = "rgba(6,4,18,0.7)"; ctx.fillRect(GW / 2 - w / 2, 216, w, 10); ctx.fillStyle = P.ink; ctx.fillText(hint, GW / 2, 221.5); }
+}
+function touchUi(P) {
+  if (touch.stick) {
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(touch.stick[0], touch.stick[1], 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(touch.stick[0] + touch.vec[0] * 12, touch.stick[1] + touch.vec[1] * 12, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  const bx = 392, by = 196;
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.stroke();
+  if (S.f.gear) { ctx.fillStyle = "rgba(20,20,40,0.35)"; ctx.fill(); }
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(bx - 3, by - 5, 6, 4); ctx.fillRect(bx - 4, by - 1, 1, S.f.gear ? 4 : 1); ctx.fillRect(bx + 3, by - 1, 1, S.f.gear ? 4 : 1);
+  if (S.f.gear) { ctx.fillRect(bx - 7, by + 3, 4, 1); ctx.fillRect(bx + 3, by + 3, 4, 1); }
+  ctx.font = `6px ${FG}`; ctx.textAlign = "center"; ctx.fillText("LEGS", bx, by + 9);
+}
+
+// ===================================================================================================================
+// Sound: Web Audio, made on the first click. A lounge band on a lookahead sequencer, and every effect in key.
+let AC = null, master, musicBus, sfxBus, noiseBuf, flameG, flameF, muted = false;
+try { muted = localStorage.getItem("hot-air-hopper-muted") === "1"; } catch (e) {}
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function audioInit() {
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(AC.destination);
+  musicBus = AC.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master);
+  sfxBus = AC.createGain(); sfxBus.gain.value = 0.85; sfxBus.connect(master);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const fl = AC.createBufferSource(); fl.buffer = noiseBuf; fl.loop = true; flameF = AC.createBiquadFilter(); flameF.type = "lowpass"; flameF.frequency.value = 500; flameG = AC.createGain(); flameG.gain.value = 0; fl.connect(flameF); flameF.connect(flameG); flameG.connect(sfxBus); fl.start();
+  Music.init(); Music.start();
+}
+function toggleMute() { muted = !muted; try { localStorage.setItem("hot-air-hopper-muted", muted ? "1" : "0"); } catch (e) {} if (master) master.gain.setTargetAtTime(muted ? 0 : 0.8, AC.currentTime, 0.02); }
+function env(gn, t, a, peak, dec, sustain = 0.0001) { gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + a); gn.gain.exponentialRampToValueAtTime(Math.max(0.0001, sustain), t + a + dec); }
+function osc(type, f, t, dur, peak, dest, a = 0.005, f2) {
+  const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  env(gn, t, a, peak, dur); o.connect(gn); gn.connect(dest); o.start(t); o.stop(t + a + dur + 0.05); return o;
+}
+function noise(t, dur, type, freq, q, peak, dest, a = 0.003, f2) {
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(freq, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+  const gn = AC.createGain(); env(gn, t, a, peak, dur); s.connect(fl); fl.connect(gn); gn.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + a + dur + 0.05);
+}
+function rhodes(m, t, dur, peak, dest) {
+  const f = mtof(m), car = AC.createOscillator(), mod = AC.createOscillator(), mg = AC.createGain(), gn = AC.createGain();
+  car.frequency.value = f; mod.frequency.value = f; mg.gain.setValueAtTime(f * 1.4, t); mg.gain.exponentialRampToValueAtTime(f * 0.04, t + 0.5);
+  mod.connect(mg); mg.connect(car.frequency); env(gn, t, 0.006, peak, dur + 0.5); car.connect(gn); gn.connect(dest);
+  car.start(t); mod.start(t); car.stop(t + dur + 0.7); mod.stop(t + dur + 0.7);
+}
+function vibes(m, t, dur, peak, dest) { osc("sine", mtof(m), t, dur + 1.1, peak, dest, 0.003); osc("sine", mtof(m) * 4, t, 0.25, peak * 0.18, dest, 0.002); }
+function bass(m, t, dur, peak, dest) {
+  const o = AC.createOscillator(), lp = AC.createBiquadFilter(), gn = AC.createGain(); o.type = "triangle"; o.frequency.value = mtof(m); lp.type = "lowpass"; lp.frequency.value = 650;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + 0.01); gn.gain.exponentialRampToValueAtTime(peak * 0.35, t + 0.15); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); lp.connect(gn); gn.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+}
+const CH = [
+  { r: 46, q: "maj", v: [57, 60, 62, 65] }, { r: 43, q: "min", v: [58, 62, 65, 69] }, { r: 48, q: "min", v: [58, 62, 63, 67] }, { r: 41, q: "dom", v: [57, 62, 63, 67] },
+  { r: 50, q: "min", v: [60, 62, 65, 69] }, { r: 43, q: "dom", v: [59, 64, 65, 69] }, { r: 48, q: "min", v: [58, 62, 63, 67] }, { r: 41, q: "dom", v: [57, 62, 63, 67] },
+];
+const MEL = [
+  [[0, 77, 1.5], [1.5, 74, 0.5], [2, 72, 1], [3, 69, 1]], [[0, 70, 1.5], [1.5, 74, 0.5], [2, 77, 2]],
+  [[0, 75, 1], [1, 74, 0.5], [1.5, 72, 0.5], [2, 70, 2]], [[0, 69, 1], [1, 72, 1], [2, 75, 1.5], [3.5, 74, 0.5]],
+  [[0, 72, 1.5], [1.5, 69, 0.5], [2, 65, 1], [3, 69, 1]], [[0, 71, 1], [1, 74, 1], [2, 77, 1.5], [3.5, 76, 0.5]],
+  [[0, 75, 1.5], [1.5, 74, 0.5], [2, 72, 1], [3, 70, 1]], [[0, 69, 1.5], [1.5, 72, 0.5], [2, 70, 2]],
+];
+const COMP = [[0, 3], [0, 5], [1, 4], [0, 3, 6], [0, 5], [0, 3], [1, 4, 7], [0, 3]];
+const Music = {
+  on: false, step: 0, next: 0, timer: null, L: {}, theme: false, chord: 0,
+  init() { for (const n of ["drums", "rhodes", "bass", "lead", "shaker"]) { this.L[n] = AC.createGain(); this.L[n].gain.value = n === "lead" || n === "shaker" ? 0 : 1; this.L[n].connect(musicBus); } this.retune(); },
+  retune() { const m = S.L.music; this.tr = m.tr; this.bpm = m.bpm; },
+  start() { if (this.on || !AC) return; this.on = true; this.step = 0; this.next = AC.currentTime + 0.1; this.timer = setInterval(() => this.tick(), 25); },
+  tick() {
+    if (!AC) return;
+    const spb = 60 / this.bpm;
+    while (this.next < AC.currentTime + 0.12) { this.play(this.step, this.next, spb); this.step++; this.next += spb / 2; }
+  },
+  play(step, t0, spb) {
+    const bar = Math.floor(step / 8) % 8, pos = step % 8, tr = this.tr, c = CH[bar];
+    const t = t0 + (pos % 2 ? 0.14 * spb : 0);
+    this.chord = bar;
+    if (S.paused && !this.theme) return;
+    if (pos % 2 === 0) {
+      const nr = CH[(bar + 1) % 8].r, b = pos / 2, third = c.q === "maj" || c.q === "dom" ? 4 : 3;
+      const n = [c.r, c.r + third, c.r + 7, nr + (nr > c.r ? -1 : 1)][b];
+      bass(n + tr, t, spb * 0.95, 0.34, this.L.bass);
+    }
+    if (COMP[bar].includes(pos)) for (const m of c.v) rhodes(m + tr, t, pos === 0 ? spb * 1.4 : spb * 0.7, 0.05, this.L.rhodes);
+    if (pos === 0 || pos === 4) { noise(t, 0.32, "bandpass", 2600, 0.8, 0.05, this.L.drums, 0.07); if (pos === 0) osc("sine", 95, t, 0.2, 0.22, this.L.drums, 0.004, 48); }
+    if (pos === 2 || pos === 6) noise(t, 0.08, "bandpass", 1900, 1.2, 0.09, this.L.drums);
+    if ([0, 2, 3, 4, 6, 7].includes(pos)) noise(t, 0.06, "highpass", 7000, 0.7, pos % 2 ? 0.02 : 0.035, this.L.drums);
+    noise(t, 0.04, "highpass", 9000, 0.5, pos % 2 ? 0.018 : 0.03, this.L.shaker);
+    noise(t + spb / 4, 0.04, "highpass", 9000, 0.5, 0.014, this.L.shaker);
+    for (const [b, m, d] of MEL[bar]) if (Math.round(b * 2) === pos) vibes(m + tr, t, d * spb, 0.09, this.L.lead);
+  },
+  follow() {
+    if (!AC || !this.on) return;
+    const f = S.f, now = AC.currentTime;
+    let near = false;
+    if (f.alive && f.gear && !f.landed) for (const id in pads) { const p = pads[id]; if (f.x > p.x0 - 4 && f.x < p.x1 + 4 && p.y - f.y < 50 && p.y > f.y) near = true; }
+    const low = S.carry && S.carry.tip / KINDS[S.carry.kind].tip < 0.35;
+    const set = (n, v) => this.L[n].gain.setTargetAtTime(v, now, 0.25);
+    set("drums", this.theme ? 1 : near ? 0.2 : 1); set("rhodes", near && !this.theme ? 0.7 : 1); set("bass", 1);
+    set("lead", this.theme || streakMul() > 1 ? 1 : 0); set("shaker", !this.theme && low ? 1 : 0);
+    musicBus.gain.setTargetAtTime(S.paused && !this.theme ? 0.0001 : 0.5, now, 0.05);
+    if (flameG) { const on = f.alive && f.lifting && !S.paused; flameG.gain.setTargetAtTime(on ? (f.gas > 0 ? 0.16 : 0.06) : 0, now, on ? 0.05 : 0.12); flameF.frequency.setTargetAtTime(380 + f.heat * 700, now, 0.08); }
+  },
+};
+const key = (m) => m + (Music.tr || 0);
+const chordNotes = () => CH[Music.chord || 0].v.map((m) => m + 12 + (Music.tr || 0));
+const sfx = {
+  ok() { return AC && !muted; },
+  click() { if (this.ok()) osc("square", 880, AC.currentTime, 0.04, 0.03, sfxBus); },
+  gear(down) { if (!this.ok()) return; const t = AC.currentTime; osc("triangle", down ? 330 : 220, t, 0.05, 0.16, sfxBus, 0.002, down ? 200 : 330); osc("triangle", down ? 200 : 330, t + 0.06, 0.06, 0.14, sfxBus, 0.002); noise(t + 0.06, 0.03, "bandpass", 2400, 2, 0.08, sfxBus); },
+  puff() { if (this.ok()) noise(AC.currentTime, 0.08, "bandpass", 1300, 2, 0.04, sfxBus); },
+  burner() { if (!this.ok()) return; const t = AC.currentTime; noise(t, 0.9, "lowpass", 500, 0.8, 0.3, sfxBus, 0.06, 1100); noise(t, 0.9, "bandpass", 220, 1.5, 0.12, sfxBus, 0.05); },
+  land(grade) {
+    if (!this.ok()) return; const t = AC.currentTime;
+    if (grade === "FEATHER") { const c = chordNotes(); vibes(c[1], t, 0.5, 0.08, sfxBus); vibes(c[3], t + 0.08, 0.6, 0.07, sfxBus); }
+    else if (grade === "SOFT") { osc("sine", 120, t, 0.12, 0.28, sfxBus, 0.003, 60); noise(t, 0.05, "bandpass", 1100, 2, 0.07, sfxBus); }
+    else if (grade === "BUMP") { osc("sine", 110, t, 0.18, 0.4, sfxBus, 0.003, 45); noise(t, 0.15, "bandpass", 700, 1, 0.12, sfxBus); }
+    else { osc("sine", 90, t, 0.25, 0.45, sfxBus, 0.003, 35); noise(t, 0.25, "lowpass", 1800, 0.7, 0.25, sfxBus); }
+  },
+  scrape() { if (this.ok()) noise(AC.currentTime, 0.25, "bandpass", 1600, 3, 0.22, sfxBus, 0.005, 500); },
+  wreck() { if (!this.ok()) return; const t = AC.currentTime; noise(t, 0.12, "highpass", 1500, 0.7, 0.5, sfxBus, 0.002); noise(t + 0.05, 0.9, "lowpass", 900, 0.7, 0.3, sfxBus, 0.01, 120); osc("sine", 140, t, 0.5, 0.4, sfxBus, 0.004, 30); },
+  babble(kind, n, rise, vol = 1) {
+    if (!this.ok()) return; const k = KINDS[kind], vowels = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840]];
+    let t = AC.currentTime + 0.02; const step = 0.085 / k.rate;
+    for (let i = 0; i < n; i++) {
+      const [f1, f2] = pick(vowels), p = k.pitch * rand(0.92, 1.12) * (rise && i === n - 1 ? 1.25 : 1);
+      const o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(p, t); if (rise && i === n - 1) o.frequency.exponentialRampToValueAtTime(p * 1.4, t + step * 1.6);
+      const gn = AC.createGain(); env(gn, t, 0.012, 0.07 * vol, step * (i === n - 1 ? 1.6 : 0.9));
+      for (const [fq, q] of [[f1, 6], [f2, 9]]) { const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fq; bp.Q.value = q; o.connect(bp); bp.connect(gn); }
+      gn.connect(sfxBus); o.start(t); o.stop(t + step * 2 + 0.05); t += step * 1.1;
+    }
+  },
+  coin() { if (!this.ok()) return; const t = AC.currentTime; osc("square", mtof(key(89)), t, 0.06, 0.05, sfxBus); osc("square", mtof(key(94)), t + 0.06, 0.12, 0.05, sfxBus); },
+  patch() { if (!this.ok()) return; const t = AC.currentTime, f = mtof(key(86)); const c = AC.createOscillator(), m = AC.createOscillator(), mg = AC.createGain(), gn = AC.createGain(); c.frequency.value = f; m.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 2, t); mg.gain.exponentialRampToValueAtTime(1, t + 0.9); m.connect(mg); mg.connect(c.frequency); env(gn, t, 0.003, 0.12, 1.0); c.connect(gn); gn.connect(sfxBus); c.start(t); m.start(t); c.stop(t + 1.1); m.stop(t + 1.1); },
+  glug() { if (this.ok()) noise(AC.currentTime, 0.12, "bandpass", 2400, 4, 0.06, sfxBus, 0.01, 1200); },
+  fizz() { if (this.ok()) noise(AC.currentTime, 1.2, "highpass", 3000, 0.8, 0.09, sfxBus, 0.9, 6000); },
+  launch() { if (this.ok()) noise(AC.currentTime, 0.5, "bandpass", 800, 1, 0.12, sfxBus, 0.01, 3000); },
+  pop() { if (!this.ok()) return; const t = AC.currentTime; noise(t, 0.35, "lowpass", 2500, 0.7, 0.3, sfxBus); osc("sine", 180, t, 0.3, 0.25, sfxBus, 0.003, 50); for (let i = 0; i < 6; i++) noise(t + 0.1 + Math.random() * 0.3, 0.02, "highpass", 5000, 1, 0.05, sfxBus); },
+  drone() {
+    if (!this.ok()) return; const t = AC.currentTime, o = AC.createOscillator(), lp = AC.createBiquadFilter(), gn = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(78, t); o.frequency.linearRampToValueAtTime(96, t + 2.6); lfo.frequency.value = 22; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency);
+    lp.type = "lowpass"; lp.frequency.value = 700; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09, t + 1.4); gn.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    o.connect(lp); lp.connect(gn); gn.connect(sfxBus); o.start(t); lfo.start(t); o.stop(t + 2.9); lfo.stop(t + 2.9);
+  },
+  honk(soft) {
+    if (!this.ok()) return; const t = AC.currentTime, v = soft ? 0.4 : 1;
+    for (const [d, f] of [[0, 330], [0.22, 300]]) {
+      const o = AC.createOscillator(), bp = AC.createBiquadFilter(), gn = AC.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, t + d); o.frequency.exponentialRampToValueAtTime(f * 0.85, t + d + 0.16);
+      bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 2; env(gn, t + d, 0.01, 0.12 * v, 0.15); o.connect(bp); bp.connect(gn); gn.connect(sfxBus); o.start(t + d); o.stop(t + d + 0.22);
+    }
+  },
+  lowGas() { if (!this.ok()) return; const t = AC.currentTime; osc("square", 1320, t, 0.07, 0.05, sfxBus); osc("square", 990, t + 0.12, 0.07, 0.05, sfxBus); },
+  paid() { if (!this.ok()) return; const t = AC.currentTime, c = chordNotes(); c.forEach((m, i) => vibes(m, t + i * 0.07, 0.4, 0.07, sfxBus)); },
+  gate() { if (!this.ok()) return; const t = AC.currentTime; [58, 62, 65, 69, 72, 74].forEach((m, i) => rhodes(key(m), t + i * 0.09, 0.6, 0.08, sfxBus)); noise(t, 1.4, "bandpass", 600, 0.6, 0.08, sfxBus, 0.5, 2400); },
+  clear() { if (!this.ok()) return; const t = AC.currentTime; [46, 57, 60, 62, 65].forEach((m) => rhodes(key(m), t, 1.6, 0.07, sfxBus)); [77, 81, 84, 86].forEach((m, i) => vibes(key(m), t + 0.3 + i * 0.12, 0.6, 0.07, sfxBus)); },
+  clock() { if (!this.ok()) return; const t = AC.currentTime; for (let i = 0; i < 3; i++) { const f = mtof(key(58)); const c = AC.createOscillator(), m = AC.createOscillator(), mg = AC.createGain(), gn = AC.createGain(); c.frequency.value = f; m.frequency.value = f * 2.76; mg.gain.setValueAtTime(f * 1.6, t + i * 0.7); mg.gain.exponentialRampToValueAtTime(2, t + i * 0.7 + 1.6); m.connect(mg); mg.connect(c.frequency); env(gn, t + i * 0.7, 0.004, 0.14, 1.8); c.connect(gn); gn.connect(sfxBus); c.start(t + i * 0.7); m.start(t + i * 0.7); c.stop(t + i * 0.7 + 2); m.stop(t + i * 0.7 + 2); } },
+  over() { if (!this.ok()) return; const t = AC.currentTime; [74, 70, 67, 62].forEach((m, i) => rhodes(key(m), t + i * 0.35, 0.8, 0.09, sfxBus)); },
+};
+document.getElementById("snd-pads").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-snd]"); if (!b) return;
+  audioInit(); if (!AC) return;
+  if (muted) toggleMute();
+  const n = b.dataset.snd;
+  if (n === "theme") { Music.theme = !Music.theme; b.setAttribute("aria-pressed", String(Music.theme)); b.textContent = Music.theme ? "Stop the theme" : "Play the theme"; return; }
+  ({ hail: () => sfx.babble("tourist", 2, false), dest: () => sfx.babble("courier", 3, true), burner: () => sfx.burner(), gear: () => sfx.gear(true), feather: () => sfx.land("FEATHER"), soft: () => sfx.land("SOFT"), paid: () => sfx.paid(), coin: () => sfx.coin(), patch: () => sfx.patch(), scrape: () => sfx.scrape(), drone: () => sfx.drone(), honk: () => sfx.honk(), fizz: () => sfx.fizz(), lowgas: () => sfx.lowGas(), gate: () => sfx.gate(), clock: () => sfx.clock(), wreck: () => sfx.wreck(), clear: () => sfx.clear() })[n]?.();
+});
+
+// ===================================================================================================================
+// Boot
+if (location.search.includes("debug")) window.__hah = { S, pads: () => pads, CFG, legs: () => legColours(), load: (i) => loadLayout(i, true), sim: (secs) => { for (let i = 0; i < secs * 60; i++) step(1 / 60); } };
+window.claude?.hot?.snapshot?.(() => ({ shift: S.li }));
+function start(data) {
+  if (data && Number.isInteger(data.shift)) S.li = data.shift;
+  loadLayout(S.li, true); updateStatus(); refreshCards();
+  requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

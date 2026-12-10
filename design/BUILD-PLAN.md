@@ -1,0 +1,204 @@
+# Hot Air Hopper: build plan
+
+**The only taxi at the seaside festival is a hot-air balloon.** An original arcade game inspired by the mechanics of *Space Taxi* (John F. Kutcher, Muse Software, 1984). You fly a festival balloon on one fixed screen per shift, set the basket down on numbered rooftops, and carry tourists, couriers and bakers across a harbour town before their tip drains away. Gulls, geese, biplanes, kites and fireworks share the sky. When the last fare of a shift asks to go up, the clouds part and you take them through.
+
+Status: **Milestone 1 built and verified** (see Status at the end). The concept sheet is `design/concept-sheet.html` (built from `concept-sheet.template.html` by `python3 -I tools/sprites.py build`) and is published as a private artifact: https://claude.ai/artifact/HmZXnynAfENG2fYmXttPGh
+
+## The original, researched (A2)
+
+Sources: [Wikipedia](https://en.wikipedia.org/wiki/Space_Taxi), [C64-Wiki](https://www.c64-wiki.com/wiki/Space_Taxi).
+
+- **Platform:** Commodore 64, 1984. Single-screen levels, 24 of them, in three shift modes (Morning, Day and Night, 8 levels each), or all 24 in order or at random.
+- **Controls:** the joystick thrusts in the direction pushed. Fire extends the landing gear. Extended gear disables the side thrusters. Landing without gear destroys the taxi.
+- **The loop:** a customer appears on a numbered pad and calls "Hey taxi!". You land beside them (not on them), they board and call a pad number, and you fly them there while the fare counts down.
+- **Ending a level:** clear a level's customers. The last one says "Up please", a gate at the top opens, and you fly out to the next level.
+- **Money:** a countdown fare for speed and smooth landing, plus $5 or $10 per delivery. Refuelling on the F pad costs money and the tip drains while you refuel. Knocking a customer over costs $10.
+- **Fuel** burns by time aloft, not by thrust, so fast flying is also fuel-efficient. It resets each level.
+- **Crashes:** touching walls or obstacles, a hard landing, a landing with one leg off the pad, or a landing without gear. Hazards include a bouncing ball, comets, snowflakes, radar masts that disturb the controls, and teleports.
+- **Character:** sampled speech in varied pitches ("Hey taxi!", "Pad 1 please", "Thanks", "Up please"). Reviewers praise the handling and say the later levels are very hard.
+- **Later versions:** an authorised sequel, Space Taxi 2 (2004), and several fan remakes. None changes the core loop, so there's no version choice to make.
+
+## The fun, deconstructed (A3)
+
+**The essence:**
+1. **Inertia flight that ends in a soft landing on a small target.** Gravity, momentum and a narrow pad make every touchdown a small skill test.
+2. **The gear is a commitment.** Lowering it steadies the landing but takes away side thrust, so *when* you drop it is the real decision.
+3. **A fare that drains while you fly.** Fast flying earns more and burns less fuel but crashes more. That's the risk/reward loop, and it runs every few seconds.
+4. **Characterful passengers and a new trick on every screen.**
+
+**What frustrates today's players:** one touch of any wall ends the taxi; a hard landing is a crash, with no middle ground; running dry is a death; hitting a passenger is a heavy penalty for an easy mistake; later levels are punishing; and the speech is iconic but carries information only by sound.
+
+**Why a balloon fits:** a balloon really does fly this way. The burner heats the envelope, so lift builds a moment after you press and fades a moment after you let go. That lag makes the original's "inertia plus soft landing" more natural, and more readable: you can see the flame, and you learn to burn early.
+
+**Where the risk and reward sit, and how we move them closer:**
+- Speed against landing quality: kept, and made **graded** (feather, soft, bump, hard) so a near-miss costs a little, not everything.
+- The gear's timing: kept, and the legs **trim** the side fans instead of removing them.
+- **Player-chosen stakes:** two fares can wait at once, and each kind has its own risk: a tourist (safe), a courier (triple tip, drains three times as fast) or a baker (any scrape or bump squashes the cake; a feather landing doubles the tip).
+- **A streak multiplier** for clean deliveries, up to ×4.
+- **Coins hung beside hazards.**
+
+**A beginner's path:** drop the legs early (the fans go gentle and the air holds you back), sink onto the big roofs, take tourists, refuel when the gas gauge blinks. Patches absorb mistakes, so every shift can be finished this way.
+
+**An expert's path:** fly legs-up and fast, feather the burner just above the roof, drop the legs a breath before touchdown, take couriers and bakers, collect coins, keep the streak at ×4, clear the shift long before the clock strikes.
+
+## Philosophy checklist (1.7), at the review gate
+
+- [x] **A beginner within a minute:** one stick and one button. The first shift has two kites, one gull and big roofs; falling with the legs down and no vent is never fatal (terminal speed 69 px/s, under the 75 hard-landing line), and the bubble always says where to go.
+- [x] **Depth for experts:** burner timing against the lag, leg timing, feather landings, fare choice, streaks, coin routes, finishing before the clock.
+- [x] **Risk and reward close together:** every fare is a 5–15 second bet between speed and landing quality; couriers and bakers make the stakes the player's choice.
+- [x] **Simple controls, open to mastery:** burner, fans, vent, legs. The mastery is in timing.
+- [x] **Rebuilt, not copied:** new setting, characters, layouts and music; the burner lag, graded landings, trim legs, fare kinds, streaks, the town clock and patches replace the original's one-touch deaths.
+- [x] **Every system serves the player:** descent chevrons and the fare HUD show the state; everything that flies in warns first with an edge arrow and a sound; the clock ends a shift without costing a balloon.
+- [x] **Feels good:** the burner roar and glow, a chime on a feather landing, a band that hushes on final approach, babble voices. The mockup already has the sound.
+- [x] **Failure is quick and fair:** a scrape costs a patch and blinks you safe for 1.2 s; a pop respawns you on roof 1; the fare parachutes home rather than being lost.
+
+## Scope
+
+**In v1:**
+- Twelve shifts over one festival day: four in the morning, four in the afternoon, four in the evening (the list is on the sheet). Each shift is one 416×228 screen with three numbered roofs, a gas stand, the cloud gap, and one trick.
+- Six fares per shift, then the "Up, please" fare through the cloud gap.
+- Three fare kinds (tourist, courier, baker); at most one waiting on shift 1, two from shift 2.
+- Hazards: gull, geese, biplane, firework, kite, plus each shift's trick (washing lines in a gust, a bobbing ferry deck, the tide, windmill sails, stunt planes, the big wheel's cabins).
+- Graded landings, patches, gas, coins, sewing kits, streaks, the town clock, three balloons plus one every 500 coins.
+- Title, game and HUD scenes; pause; high score; attract mode; keyboard + mouse, controller and touch.
+- A lounge band with a mood for each time of day, reactive layers, and a sound for every action and event.
+
+**Later:**
+- Random shift order and a "time of day" select once all twelve are played.
+- A time-attack mode per shift.
+
+**Dropped from the original, and why:**
+- **Sampled speech.** Recorded speech would mean recording or licensing voices, and it carries the destination only by sound. Babble plus speech bubbles keeps the character, readable without sound or colour.
+- **One-touch wall deaths and crash-on-hard-landing.** These are the frustrations listed above; patches and graded landings replace them.
+- **The secret bonus world** built from other games' characters.
+- **Radar masts that scramble the controls.** Hidden control changes are the kind of rule players can't read; gusts and the evening shifts give the same "harder late shift" without taking control away.
+
+## Design numbers (mockup values, to become `config.ts`)
+
+| Thing | Value |
+|---|---|
+| Gravity | 62 px/s² |
+| Burner lift at full heat | 160 px/s² |
+| Burner lag | heat rises with a 0.16 s time constant and falls with 0.3 s |
+| Side fans / vent | 112 / 45 px/s² |
+| Side fans with legs down (Trim) | 42 px/s² |
+| Drag, legs up / down | 0.35 / 0.9 per s |
+| Top speed | 150 px/s |
+| Landing grades (falling speed) | feather < 22, soft < 45, bump < 75, hard ≥ 75 px/s |
+| Pop | any impact at 115 px/s or more, or any hit with no patches left |
+| Scrape | a wall hit over 18 px/s into the wall costs a patch; gentler touches are free |
+| Patches / balloons | 3 patches / 3 balloons, +1 balloon per 500 coins |
+| Gas | 100, burns 1.5/s aloft (about 65 s); refills 32/s at the gas stand, 1 coin per 5 gas; an empty tank still gives weak lift |
+| Fares | 10 + tip: tourist 30 (−1/s), courier 90 (−3/s), baker 50 (−1/s, squashed by a bump or scrape) |
+| Tip multiplier | feather ×1.5 (baker ×2), soft ×1, bump ×0.75 (baker ×0) |
+| Streak | ×2 after 2, ×3 after 4, ×4 after 6 |
+| Ducking passengers | 2 coins and a "Hey!" when the basket brushes past a waiting fare at over 25 px/s |
+| Shift | 6 fares (3 in the mockup), clock at 150 s, patience 24 s per waiting fare |
+| Lanes | biplane 130 px/s after a 1.5 s warning; geese 40 px/s after a 1.4 s warning |
+
+**Balance probe (2026-12-09):** the mockup's demo pilot was run headlessly through each sample shift nine times (three shifts, three runs each). It reached SHIFT CLEAR in every run, in 74–134 s for three fares, with one popped balloon in nine runs and gas never below 9. That is the pilot, not a person: real tuning waits for the user's play (milestone 8). Six fares at 150 s will probably be tight; watch for it.
+
+## Architecture
+
+- **Stack:** Phaser `^4.3.0`, Vite `^8.4.2`, TypeScript `^7.0.2` (checked 2026-12-10). Copy `package.json`, `tsconfig.json`, `vite.config.ts` (`base: './'`, `publicDir: 'assets'`), `index.html`, `src/main.ts`, `src/view.ts` and `.github/workflows/deploy.yml` from **Warlift**, the newest Phaser build (`checkout@v7`, `setup-node@v7`, `upload-pages-artifact@v5`, `deploy-pages@v5`; recheck each when copying).
+- **Scenes:** `Title`, `Game`, `Hud` (HUD at half the game's zoom, B3).
+- **World model:** one fixed screen per shift, no camera movement. No arcade physics: the balloon is integrated in substeps with x then y collision against axis-aligned blocks, exactly as the mockup does, so the drawn edge and the collision edge come from the same block list (B4, like Mars Patrol and Overtone).
+- **Rendering:** the mockup paints each shift's sky, town, roofs and ground at full resolution into two baked layers (behind and in front of the live smooth layers: sea glints, festival balloons, clouds, bunting). Sprites, legs and particles are drawn pixel-crisp at 1× and scaled. Keep that split in Phaser: baked `RenderTexture`s for the painted layers, nearest-neighbour sprites on top.
+- **Modules:**
+  - `config.ts`: every number above.
+  - `shifts.ts`: the twelve layouts as data (blocks with styles, pads, the gas stand, hazards and lanes, coins, kits, cruise height, time of day, music mood, fare mix, trick parameters). Pure, testable from the dev server.
+  - `balloon.ts`: a pure `stepBalloon(balloon, input, dt, blocks)` with the heat lag, returning events (touchdown with grade, scrape, pop, basket bump). The core of the tests.
+  - `fares.ts`: spawning, hailing, boarding, delivery, pay, streak, the "Up, please" fare.
+  - `hazards.ts`: gull, geese, biplane, firework, kite, with their warnings, plus the per-shift tricks.
+  - `pilot.ts`: the mockup's autopilot, returning the same `ControlState` as the controls. Demo, attract mode and balance probe. It waits out gulls, keeps clear of active lanes, and tops up its gas.
+  - `palettes.ts`: the three time-of-day palettes, from the concept sheet.
+  - `paint.ts`: paints each shift's sky, sea, town, roofs, ground and cloud ceiling onto canvases once per shift (the concept sheet's `bake()`, ported), and lays out the pieces that move. No Phaser in it.
+  - `backdrop.ts`: shows the painted layers as textures and draws the live pieces over them: drifting clouds and festival balloons, sea and water glitter, far birds, sun rays, bunting, window and lamp glows, the cloud gap's puffs and light, and the pad numbers.
+  - `balloonView.ts`: the balloon sprite, its legs coloured from the basket, and the burner's glow.
+  - `controls.ts`, `touch.ts` (floating stick left, LEGS button right), `effects.ts`, `text.ts`, `hi.ts`, `attract.ts`.
+  - `audio/synth.ts`, `audio/music.ts`, `audio/sfx.ts`.
+- **Copy map:** project files and harness (`tools/cdp.mjs` with `--bypass-lock`, `attract-test.mjs`, `pause-hi-test.mjs`) from **Warlift**; live synthesis and the lookahead sequencer from **Overtone** (`synth.ts`, `music.ts`); floating stick from **Overtone**; effects kit from **Sentinel**/**Overtone**; `hi.ts` and `attract.ts` from any. Copy, never import across repos.
+- **Dev hooks** (dev builds only, `window.__hotAirHopper`): load a shift, spawn a fare of a kind at a pad, set the balloon's position, velocity, heat, gas and patches, open the gap, grant coins, step the simulation, and skip to the clock.
+
+## Sound and music plan (B6)
+
+**Direction: the basket radio** (user's choice: keep the lounge band). The band chosen for the earlier concept carries over: Rhodes (FM), walking bass (triangle through a lowpass), brushed drums (filtered noise), vibes for the tune, a shaker. Swung eighths. All composed for the game; nothing from the original.
+
+- **A mood for each time of day:** morning an easy bossa in B♭ at 104 BPM; afternoon an up-tempo swing in E♭ at 116; evening a slow ballad in A♭ at 96. The title theme is the B♭ tune with every layer in.
+- **Reactive layers, changed on the next bar:** drums hush on final approach (legs down, over a pad, close above it); a shaker comes in when a carried tip runs low; the vibes take the tune while the streak is ×2 or better.
+- **The balloon tells you what it's doing:** a burner roar whose brightness follows the heat, so you hear the lag as well as see it; a whirr from the side fans.
+- **Stingers:** fare paid (an arpeggio of the current chord), clouds parting, shift clear, the clock striking, game over, new high score.
+- **Effects, all in key where they're pitched:** burner, fans, vent, legs down and up, four landing grades, scrape, basket bump, pop, passenger babble per kind (formant-filtered saw syllables: tourist easy, courier fast and clipped, baker low and slow), coin, sewing kit, gas hiss, low-gas beep, biplane drone, geese honks, rocket fizz, launch and burst, extra balloon, menu step and select, pause and resume.
+- **Mix:** warnings (drone, honks, fizz, low gas) are buzzes, honks and high beeps that cut through the band; the band sits under every effect.
+- **Mute:** M, or the speaker in the HUD; stored as `hot-air-hopper-muted`. Pause holds the band; attract mode makes no `AudioContext`.
+
+Most of this already plays in the concept sheet and can be ported.
+
+## Readable without colour
+
+- Pads carry a big digit on a sign; the fare HUD and bubbles use the same circled digits.
+- Fare kinds differ by sprite shape and a badge (none, a double chevron, a wave).
+- Patches are filled versus hollow diamonds; the gas gauge blinks and shows a ! when low; balloons left are a count, not a colour.
+- Descent speed is shown by the number of chevrons, with a ! when hard.
+- The legs show under the basket, and the LEGS button is filled or empty on touch.
+- Everything that flies in announces itself by shape and motion: a blinking edge arrow, then the sprite, plus a sound.
+- Awnings, bunting and the lighthouse stripes pair a light colour with a dark one, so they read by brightness. Roofs are told apart by their numbers, not their wall colours.
+- **Flag for the user:** the roof wall colours (peach, blue, yellow, lilac in the morning) differ partly by hue. Nothing depends on them, because the numbers carry the meaning, but say if any roof is hard to pick out from the town behind it.
+
+## Milestones
+
+Each ends playable, tested (its test and all earlier ones), screenshots looked at, Status and README updated, C2 checks clean, committed, pushed and deployed.
+
+1. **Skeleton and publishing.** Vite + Phaser, self-hosted fonts (Mochiy Pop One, DotGothic16, OFL files), title scene, the Harbour Wall backdrop baked, the balloon sprite on screen. `tools/cdp.mjs` and `m1-test`. Create and secure `leeeeeroyj/hot-air-hopper` (C3–C4), Pages, MIT licence, README. First push.
+2. **First playable.** Balloon physics with the heat lag and the legs, graded landings, patches and pops, gas and the gas stand, tourists (hail, board, deliver, pay), one kite and one gull, the HUD's coins, fare and patches. Sound from the start: burner, legs, landings, scrape, pop, babble, coin, and a rough band loop. Philosophy checklist again.
+3. **Full roster.** Couriers and bakers, streaks, all five hazards with their warnings, coins and sewing kits, the cloud gap and the "Up, please" fare, with their sounds.
+4. **Structure.** Twelve shifts and their tricks, the town clock, three balloons and extras, game over and retry, pause and the high score (B9). Reachability check: every pad reachable and landable at the slowest and fastest sensible speeds (B8).
+5. **HUD, music and feedback.** The full band with three moods and reactive layers, every stinger, every sound wired and counted, descent chevrons, banners, effects, reduced motion.
+6. **Touch and mobile.** Floating stick, LEGS button, II and speaker targets, landscape lock, CDP touch tests at two phone sizes, then a real phone (needs the user).
+7. **Attract mode and Arcadia.** `?attract` with the pilot, `attract-test.mjs` passing, the Arcadia entry (accent `#ffb547`, font Mochiy Pop One), still and phone loop.
+8. **Polish.** Balance from the user's play, the checklist one last time, final README and hero screenshot.
+
+## Testing
+
+- `node tools/mN-test.mjs . <out>/mN` per milestone, on the shared harness. Ports: Vite from 5401, Chrome debugging from 9601, clear of the other games.
+- `balloon.ts` and `fares.ts` are tested as pure modules from the dev server: the heat lag, landing grades at the boundaries, scrape versus pop, weak lift on an empty tank, pay maths, streaks, baker squashes.
+- The pilot runs every shift headlessly as a balance probe: fares delivered, pops, scrapes, gas left and time to the clock per shift.
+- The concept sheet was checked the same way on 2026-12-09: no page errors; the balance probe above; click to take over, keys, Space for the legs, the trimmed fans, the burner lag, P, Esc, Copy my picks, and touch (stick, LEGS tap, release) all pass.
+
+## Decisions
+
+- **2026-12-09 Concept: a hot-air balloon taxi** (user's choice, replacing the lantern ferry: "a lantern picking up a tea pot doesn't make sense"). Planes, birds and fireworks are the obstacles.
+- **2026-12-09 Setting: a seaside festival day** (user's choice). Twelve shifts run from morning to the evening fireworks, echoing the original's Morning, Day and Night modes; each time of day has its own palette and music mood.
+- **2026-12-09 Name: Hot Air Hopper** (user's choice over Wicker Wings, Updraft Express and Puffbasket). Web searches for "Hot Air Hopper" as a game, trademark, app or toy found nothing under that exact name. The nearest results were unrelated: Nitrome's *Hot Air* browser series (2005–2012), Ninja Kiwi's *Hot Air Bloon* (2008), two itch.io jam games (*Hot Air Hustle*, *Hot Air Inc.*), and unrelated "Hopper" marks (TOYHOPPER, cancelled in 2018; HAPPY HOPPERZ; HOPPER and others). Aggregator results only; the authoritative check is USPTO's Trademark Search. An earlier pick, Emberferry, was dropped because "Ember Ferry" is a game in development on GitHub.
+- **2026-12-09 Folder and repo: `hot-air-hopper`**, remote `git@github-leeeeeroyj:leeeeeroyj/hot-air-hopper.git`, local identity and hooks per C1. Nothing is committed yet.
+- **2026-12-09 Fonts:** Mochiy Pop One (display) and DotGothic16 (HUD), both SIL OFL and unused by the other games. Nunito is used for the concept sheet's body text only.
+- **2026-12-09 Legs trim the fans** (user's choice: Trim). Legs down cuts side thrust to 42, not 0.
+- **2026-12-09 Twelve shifts** (user's choice).
+- **2026-12-09 The clock starts at 150 s per shift** (user: "let's start at 150s and see how it plays").
+- **2026-12-09 Keep the 2-coin fine** for passing low over a waiting fare (user's choice).
+- **2026-12-09 The legs take the basket's colours** (user: the gear looked black and should match the outer colour). They are coloured from the chosen balloon sprite's basket rows, so they follow any pick.
+- **2026-12-09 Time-of-day palettes replace the Look choice.** The earlier Indigo Night pick became the evening palette; the Look toggle is gone.
+- **2026-12-09 Painted backgrounds** (user: "I want it to look beautiful"). Town, roofs, sea, beach, pier and clouds are painted at full resolution in code, with a far and a near row of houses, cast shadows and haze, so the numbered roofs stand out.
+- **2026-12-09 Lanes warn first.** Biplanes and geese fly fixed lanes after a blinking edge arrow and a sound; a firework shows a dotted column before it launches.
+- **2026-12-09 Sprites** (user's picks): balloon 623311, tourist 1290910, courier 747549, baker 50504, gull 1073625, goose 891756 (a pelican; the V still reads as geese), biplane 967009, rocket 451709, kite 140111, coin 270001, sewing kit 257440 (a cloth patch), gas 966325. The gull, goose and plane all face left, so the flip rule holds; the legs take this balloon's brown basket colours.
+- **2026-12-09 Music: keep the lounge band** (user's choice over accordion, ukulele or brass).
+- **2026-12-09 Three time-of-day palettes** (user: "3 palettes work"): morning, afternoon and evening.
+- **2026-12-09 Screen:** 416×228, 16 px sprites, top bar 13 px; the bottom corners stay clear for touch.
+- **2026-12-10 Phaser `^4.3.0`.** 4.3.0 came out after the plan's check; `^4.2.1` would have installed it anyway.
+- **2026-12-10 Fonts are Latin subsets** made with fontTools from the google/fonts TTFs: Basic Latin, Latin-1, dashes and quotes, the bullet and ellipsis, arrows and the circled digits ①–⑨. Neither font declares a Reserved Font Name, so subsetting is allowed. `m1-test` checks both fonts draw every character themselves.
+- **2026-12-10 The scenery is the concept sheet's painter, ported** (`paint.ts`), with one change: every random choice comes from the shift's seed (the sheet picked some colours with `Math.random`), so a shift looks the same every time and screenshots compare.
+- **2026-12-10 The live pieces are Phaser objects:** canvases as textures for clouds and festival balloons, Graphics for glitter, birds, bunting and the gap's light, and one soft-dot texture, tinted and added, for every glow (the same as the sheet's `lighter` blending).
+- **2026-12-10 The cloud ceiling is closed above the gap.** The title has no HUD bar, so the sheet's gap showed a straight-sided notch of bare sky. A strip of cloud with a scalloped underside now closes its top (under the HUD bar in play); the banks' flat fill reaches 9 px, and their shading falls only on cloud.
+- **2026-12-10 Title:** Harbour Wall on a festival morning, the name in Mochiy Pop One, the balloon drifting across on a slow burn every 32 s. Enter, Space, a click or a tap starts shift 1.
+- **2026-12-10 GitHub answers HTTP 500 to some settings on an empty repo.** The description, homepage, features, Pages, alerts, workflow permissions and the ruleset applied anyway (read back to check); topics and the Actions allow-list didn't, so they're applied after the first push.
+- **2026-12-10 Test ports:** Vite 5401 and Chrome 9601 for `m1-test`; each later test takes the next pair.
+
+## Open questions
+
+None at the moment. Balance (the clock, six fares at 150 s) is tuned from the user's play in milestone 8.
+
+## Status (2026-12-10: milestone 1 built and verified)
+
+- **Done:** Vite + Phaser + TypeScript project from Warlift's files; self-hosted Mochiy Pop One and DotGothic16 with their OFL files; the title over Harbour Wall; the game scene showing a shift's scenery with the gas stand and the balloon parked on roof 1, legs down; the three sample shifts painted (quay, beach, pier); `tools/cdp.mjs` and `tools/m1-test.mjs`; MIT licence; README and hero screenshot. Repo settings per C3–C4, with topics and the Actions allow-list still to apply (see Decisions).
+- **Verified:** `node tools/m1-test.mjs . <out>/m1` passes 13/13: the title runs; both fonts load and draw their own letters (DotGothic16 its circled digits too); all 12 sprites load at 16 × 16; the scenery paints at 1664 × 912; Enter starts shift 1 with the balloon at (49, 165), legs down; the legs take the basket's colours (#954e26 with a #000000 edge); shifts 5 and 11 load and replacing scenery frees its textures; Esc returns to the title and a click starts again; no page errors. About 18 fps headless (SwiftShader). Screenshots of the title, all three shifts and the cloud gap were looked at. `npm run build` passes and `dist` holds no local paths or the dev handle. Repo checks: secret scanning and push protection on; workflow token read-only; Pages by workflow with HTTPS enforced; only collaborator leeeeeroyj; no deploy keys, webhooks, Actions secrets or variables; "Protect main" active.
+- **Next:** the first push (the user's OK first: B1 asks to see the file list), then topics and the Actions allow-list, the deploy, and milestone 2.
