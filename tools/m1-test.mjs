@@ -12,13 +12,13 @@ await until(() => evaluate(`!!(window.${game} && ${game}.scene.isActive('title')
 await sleep(1500);
 await shot('1-title');
 check('title scene runs', true);
-check('Mochiy Pop One and DotGothic16 loaded', await evaluate(`document.fonts.check('16px "Mochiy Pop One"') && document.fonts.check('16px "DotGothic16"')`));
+check('Mochiy Pop One and Fredoka loaded', await evaluate(`document.fonts.check('16px "Mochiy Pop One"') && document.fonts.check('16px "Fredoka"')`));
 // A loaded face can still lack glyphs (a wrong subset). If it draws every character itself, its text measures the same
 // whatever the fallback; any character it lacks comes from the fallback and changes the width.
 const widths = await evaluate(`(() => { const c = document.createElement('canvas').getContext('2d'); const w = (f, s) => { c.font = f; return c.measureText(s).width; };
-  const latin = 'HOT AIR HOPPER Harbour Wall 0123456789 · ×', circled = '①②③↑';
-  return { dot: [w('16px "DotGothic16", monospace', latin + circled), w('16px "DotGothic16", serif', latin + circled)], mochiy: [w('16px "Mochiy Pop One", monospace', latin), w('16px "Mochiy Pop One", serif', latin)] }; })()`);
-check('both fonts draw their own letters (DotGothic16 its circled digits too)', widths.dot[0] === widths.dot[1] && widths.mochiy[0] === widths.mochiy[1], JSON.stringify(widths));
+  const latin = 'HOT AIR HOPPER Harbour Wall 0123456789 · × … – “”';
+  return { text: [w('16px "Fredoka", monospace', latin), w('16px "Fredoka", serif', latin)], mochiy: [w('16px "Mochiy Pop One", monospace', latin), w('16px "Mochiy Pop One", serif', latin)] }; })()`);
+check('both fonts draw their own letters', widths.text[0] === widths.text[1] && widths.mochiy[0] === widths.mochiy[1], JSON.stringify(widths));
 check('every sprite loaded at 16 × 16', await evaluate(`${JSON.stringify(SPRITES)}.every((k) => { const i = ${game}.textures.get(k).getSourceImage(); return i.width === 16 && i.height === 16; })`));
 const layers = await evaluate(`${game}.textures.getTextureKeys().filter((k) => /^bd\\d+-(back|front|vignette)$/.test(k)).map((k) => { const i = ${game}.textures.get(k).getSourceImage(); return k + ' ' + i.width + 'x' + i.height; })`);
 check('the title paints Harbour Wall at the render scale (1664 × 912)', layers.length === 3 && layers.every((l) => l.endsWith('1664x912')), JSON.stringify(layers));

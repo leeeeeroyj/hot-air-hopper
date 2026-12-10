@@ -1,5 +1,6 @@
 // The shifts as data: one fixed screen each. These three are the concept sheet's samples (shifts 1, 5 and 11); the
 // rest of the twelve arrive in milestone 4.
+import { GATE, HEIGHT, WIDTH, type FareKind } from './config';
 import type { TimeOfDay } from './palettes';
 
 export type BlockStyle = 'house' | 'kiosk' | 'beacon' | 'lighthouse' | 'mast' | 'deck' | 'pier';
@@ -20,8 +21,6 @@ export type Hazard =
   | { type: 'plane'; y: number; sp: number; period: number; off: number }
   | { type: 'geese'; y: number; sp: number; period: number; off: number }
   | { type: 'rocket'; x: number; base: number; top: number; period: number; off: number };
-
-export type FareKind = 'tourist' | 'courier' | 'baker';
 
 export interface Shift {
   n: number;
@@ -98,3 +97,24 @@ export function padsOf(shift: Shift): Map<number, Pad> {
 
 /** The top of the walkable ground: the quay or beach, or the pier's deck over the water. */
 export const groundY = (shift: Shift) => (shift.ground === 'water' ? 198 : 212);
+
+/**
+ * Everything the balloon can hit: the shift's blocks, the screen's sides, the ground (on water, the pier is a block),
+ * and the cloud ceiling, whose gap (`gate`) is solid until it opens. Drawn edges and collision edges are the same boxes.
+ */
+export interface Solid {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pad?: number;
+  gate?: boolean;
+}
+
+export function solidsOf(shift: Shift): Solid[] {
+  const solids: Solid[] = shift.blocks.map(({ x, y, w, h, pad }) => ({ x, y, w, h, pad }));
+  solids.push({ x: -20, y: 0, w: 22, h: HEIGHT }, { x: WIDTH - 2, y: 0, w: 22, h: HEIGHT });
+  if (shift.ground !== 'water') solids.push({ x: 0, y: 212, w: WIDTH, h: 30 });
+  solids.push({ x: 0, y: -20, w: GATE.x0, h: 42 }, { x: GATE.x1, y: -20, w: WIDTH - GATE.x1, h: 42 }, { x: GATE.x0, y: -20, w: GATE.x1 - GATE.x0, h: 42, gate: true });
+  return solids;
+}

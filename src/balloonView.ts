@@ -1,5 +1,5 @@
 // The player's balloon on screen: the pixel sprite, its landing legs and the burner's glow.
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { addGlow, DEPTH } from './backdrop';
 
 export interface Basket {
@@ -31,7 +31,8 @@ export function basketColours(image: CanvasImageSource & { width: number; height
   return { main, dark };
 }
 
-const BURNER = 0xffb050;
+/** The burner's glow, and its dull red on an empty tank. */
+const BURNER = 0xffb050, EMBERS = 0xa08070;
 
 export class BalloonView {
   readonly basket: Basket;
@@ -46,12 +47,17 @@ export class BalloonView {
     this.glow = addGlow(scene, 0, 0, 10, BURNER, 0, DEPTH.light);
   }
 
-  /** Draws the balloon centred on (x, y), on whole game pixels; `heat` (0 to 1) lights the burner. */
-  draw(x: number, y: number, gear: boolean, heat: number) {
+  /**
+   * Draws the balloon centred on (x, y), on whole game pixels; `heat` (0 to 1) lights the burner. `hidden` blanks it
+   * (blinking while safe, or popped), `white` flashes it, `empty` dulls the burner on an empty tank.
+   */
+  draw(x: number, y: number, gear: boolean, heat: number, { hidden = false, white = false, empty = false } = {}) {
     const X = Math.round(x), Y = Math.round(y);
-    this.sprite.setPosition(X, Y);
+    this.sprite.setPosition(X, Y).setVisible(!hidden);
+    if (white) this.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     const g = this.legs.clear();
-    if (gear) {
+    if (gear && !hidden) {
       // Two splayed legs with skids: the dark edge round the outside, the basket's tone inside.
       const { main, dark } = this.basket, c = (s: string) => parseInt(s.slice(1), 16);
       g.fillStyle(c(dark), 1);
@@ -62,7 +68,7 @@ export class BalloonView {
       g.fillRect(X - 6, Y + 10, 4, 1).fillRect(X + 2, Y + 10, 4, 1);
     }
     const r = 10 + heat * 10;
-    this.glow.setPosition(x, y + 1).setDisplaySize(r * 2, r * 2).setAlpha(heat > 0.05 ? 0.42 * heat : 0);
+    this.glow.setPosition(x, y + 1).setDisplaySize(r * 2, r * 2).setTint(empty ? EMBERS : BURNER).setAlpha(heat > 0.05 && !hidden ? 0.42 * heat : 0);
   }
 
   destroy() {

@@ -2,11 +2,12 @@ import Phaser from 'phaser';
 import { ATTRACT } from './attract';
 import { BACKGROUND, HEIGHT, RENDER_SCALE, WIDTH } from './config';
 import { GameScene } from './scenes/GameScene';
+import { HudScene } from './scenes/HudScene';
 import { TitleScene } from './scenes/TitleScene';
 
 /** Loads the self-hosted fonts (relative URLs, so they work under any base path). */
 function loadFonts() {
-  const faces = [new FontFace('Mochiy Pop One', 'url(fonts/mochiy-pop-one.woff2)'), new FontFace('DotGothic16', 'url(fonts/dotgothic16.woff2)')];
+  const faces = [new FontFace('Mochiy Pop One', 'url(fonts/mochiy-pop-one.woff2)'), new FontFace('Fredoka', 'url(fonts/fredoka-600.woff2)')];
   return Promise.all(faces.map((f) => f.load().then((loaded) => document.fonts.add(loaded))));
 }
 
@@ -26,7 +27,7 @@ async function start() {
     // Two touch pointers: one per thumb. A demo has no input plugins and no audio context at all.
     input: ATTRACT ? { keyboard: false, mouse: false, touch: false, gamepad: false } : { gamepad: true, activePointers: 2 },
     audio: ATTRACT ? { noAudio: true } : {},
-    scene: [TitleScene, GameScene],
+    scene: [TitleScene, GameScene, HudScene],
   });
   // Dev-only handle for poking at the running game from the console or a test script.
   if (import.meta.env.DEV) Object.assign(window, { __hotAirHopper: game });

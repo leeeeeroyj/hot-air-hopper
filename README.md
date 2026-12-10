@@ -2,7 +2,7 @@
 
 # Hot Air Hopper
 
-**The only taxi at the seaside festival.**
+**Pilot the taxi at the seaside balloon festival.**
 
 An arcade game about flying a hot-air balloon taxi over a harbour town on festival day. It runs in the browser.
 
@@ -20,25 +20,36 @@ An arcade game about flying a hot-air balloon taxi over a harbour town on festiv
 
 ## About
 
-Hot Air Hopper is an original arcade game inspired by the mechanics of *Space Taxi* (John F. Kutcher, Muse Software, 1984). The game is being built in the open; this is what it shows today.
+Hot Air Hopper is an original arcade game inspired by the mechanics of *Space Taxi* (John F. Kutcher, Muse Software, 1984). The game is being built in the open; this is how it plays today.
 
-- **A harbour town on festival day.** Each shift is one fixed screen: three houses with numbered roofs to land on, a gas stand, a cloud ceiling with a gap in it, and bunting strung between the rooftops.
-- **Painted in code.** The sky, the sea, two rows of houses, the quay, the beach and the pier are painted when a shift loads, with every window, awning and cast shadow placed from the shift's own seed, so a shift always looks the same.
-- **A day that moves.** Clouds and festival balloons drift past, the sea glitters, the bunting sways in the breeze and, in the evening, the windows and pad lamps glow.
-- **Read by shape, not colour.** The houses you land on carry big numbered signs, and every two-tone pattern (awnings, bunting, the beacon's bands) pairs a light colour with a dark one.
+- **A balloon, not a rocket.** The burner heats the envelope, so the balloon answers it a moment late: you fire early to stop a fall, and ease off early to stop a climb. Two little fans push you sideways and a vent lets air out.
+- **Landing legs that trim the fans.** Lower the legs to land; with them down the fans only nudge you, so line up first. Come down with them up and you bump the basket.
+- **Graded landings.** Chevrons beside the basket count your falling speed. A feather landing pays the tip half again; a soft one pays it all; a bump pays three quarters; a hard landing bounces you off and costs a patch.
+- **Fares on the roofs.** A tourist appears on a numbered roof and hails you. Land on their roof and they walk to the basket and ask for another roof by number. Their tip drains while they ride, so fly straight there. Keep someone waiting too long and they give up; whizz past them and they duck and fine you 2 coins.
+- **Patches and gas.** A scrape, a hard landing or a knock from a kite or a gull costs one of three patches; with none left, the next one pops the balloon. Your fare parachutes home, and a new balloon waits on roof 1. The burner uses gas: land on the gas stand to fill up, at a coin for every 5 gas (free up to a third of a tank if you're broke). An empty tank still lifts, weakly.
+- **A harbour town on festival day.** One fixed screen per shift, painted in code: the sky, the sea, two rows of houses, the quay, the beach and the pier, with drifting clouds and festival balloons, glittering sea and bunting in the breeze.
+- **A lounge band on the basket radio.** Rhodes, walking bass, brushed drums and vibes, all played live in the browser. The drums hush on a final approach and a shaker comes in when a tip runs low. Every action has its sound, and the passengers babble.
+- **Read by shape, not colour.** Roofs carry big numbered signs, and passengers ask for a roof by the same number in a ring. Patches are filled or hollow diamonds, the gas gauge blinks with a ! when low, and the chevrons count your speed.
 
 ## How to play
 
-Press START on the title and you start Harbour Wall, shift 1, on a festival morning, with your balloon parked on roof 1, its landing legs down. Esc returns to the title.
+Press START on the title and you start Harbour Wall, shift 1, on a festival morning, with your balloon parked on roof 1. Pick fares up and land them on the roof they ask for. The bar along the top shows your coins, the fare you're carrying (their roof and their draining tip) or who's hailing, your gas and your patches. For now a shift carries on until you leave it: the clock, the other passengers, more hazards and more shifts arrive in later milestones. Esc (or Back on a controller) returns to the title.
 
-If your system asks for reduced motion, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
+If your system asks for reduced motion, the screen doesn't shake, there are fewer sparks, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
 
 ## Controls
 
-| | Keyboard + mouse | Touch |
+| | Keyboard | Controller |
 | --- | --- | --- |
-| Start | Enter or Space, or click | Tap |
-| Back to the title | Esc | |
+| Burner | ↑ or W | Left stick up or D-pad up |
+| Fans | ← → or A D | Left stick or D-pad |
+| Vent | ↓ or S | Left stick down or D-pad down |
+| Legs up and down | Space, X or Enter | A |
+| Sound on and off | M, or click the speaker | Y |
+| Start | Enter or Space, or click **START** | A or Start |
+| Back to the title | Esc | Back |
+
+Controllers show up once you press a button. Touch controls aren't in yet.
 
 ## Run it locally
 
@@ -60,14 +71,21 @@ src/
   config.ts          sizes, fonts and the sprite list
   palettes.ts        the colours of morning, afternoon and evening
   shifts.ts          each shift's houses, pads, bunting and the rest
+  balloon.ts         the flight model: heat lag, legs, collisions, landings, patches
+  fares.ts           passengers: hailing, boarding, riding, paying
+  hazards.ts         kites and gulls
+  controls.ts        keyboard and controller input
+  effects.ts         sparks, flame, puffs, rising words and shake
+  bubble.ts          speech bubbles
+  audio/             the synth voices, the band and the sound effects
   paint.ts           paints a shift's scenery onto canvases, once per shift
   backdrop.ts        shows the painted scenery and draws what moves over it
   balloonView.ts     the balloon, its landing legs and its burner's glow
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
-  scenes/            the title and the game
+  scenes/            the title, the game and the HUD
 assets/sprites/      the game's 16 × 16 sprites
-assets/fonts/        Mochiy Pop One and DotGothic16, with their licences
+assets/fonts/        Mochiy Pop One and Fredoka, with their licences
 design/              concept sheet and build plan
 tools/sprites.py     sprite search and export script
 tools/cdp.mjs        shared headless Chrome harness for the tests
@@ -77,7 +95,7 @@ tools/*-test.mjs     headless Chrome checks
 ## Credits
 
 - **Sprites:** from the CC0 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) collection of AI-generated pixel art, found with [Pixel Search](https://huggingface.co/spaces/cfahlgren1/pixel-search).
-- **Fonts:** [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) by the Mochiypop Project Authors and [DotGothic16](https://fonts.google.com/specimen/DotGothic16) by the DotGothic16 Project Authors (both SIL Open Font License; the game ships Latin subsets).
+- **Fonts:** [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) by the Mochiypop Project Authors and [Fredoka](https://fonts.google.com/specimen/Fredoka) by the Fredoka Project Authors (both SIL Open Font License; the game ships Latin subsets).
 - **Engine:** [Phaser](https://phaser.io/).
 - **Inspiration:** *Space Taxi* by John F. Kutcher (Muse Software). Hot Air Hopper is an original game and isn't affiliated with or endorsed by the original's rights holders.
 
