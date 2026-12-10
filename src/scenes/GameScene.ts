@@ -7,11 +7,12 @@ import { Backdrop, DEPTH } from '../backdrop';
 import { knock, newBalloon, stepBalloon, toggleLegs, refuel, type Balloon, type FlightEvent, type Thrust } from '../balloon';
 import { BalloonView } from '../balloonView';
 import { Bubble } from '../bubble';
-import { BAR, FLIGHT, GAS, GATE, GEESE, HEIGHT, HULL, KINDS, LANDING, PICKUPS, RENDER_SCALE, ROCKET, SHIFT_END, TEXT, WIDTH, type FareKind } from '../config';
+import { BAR, FLIGHT, GAS, GATE, GEESE, HEIGHT, HULL, KINDS, LANDING, PICKUPS, RENDER_SCALE, ROCKET, RUN, SHIFT_END, TEXT, WIDTH, type FareKind } from '../config';
 import { Controls, type Device } from '../controls';
 import { colour, Effects } from '../effects';
 import { Fares, streakMul, type Dest, type FareEvent, type Wallet } from '../fares';
 import { hitBy, makeHazards, moveHazards, type Flyer, type HazardEvent } from '../hazards';
+import { loadHi, saveHi } from '../hi';
 import type { Palette } from '../palettes';
 import { SHIFTS, solidsOf, type Pad, type Shift, type Solid } from '../shifts';
 import { label } from '../text';
@@ -29,7 +30,16 @@ interface Pickup {
   img: Phaser.GameObjects.Image;
 }
 
+/** A menu over the game: pause, game over, or the festival's end. The HUD draws it; the scene works it. */
+export interface Menu {
+  title: string;
+  sub: string;
+  items: { text: string; act: () => void }[];
+  sel: number;
+}
+
 const IDLE: Input = { up: false, down: false, left: false, right: false, legs: false };
+const four = (n: number) => String(Math.max(0, Math.floor(n))).padStart(4, '0');
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Words over the balloon rise from this far above it: clear of the passenger's bubble. */
 const WORDS = 30;
@@ -57,6 +67,14 @@ export class GameScene extends Phaser.Scene {
   palette!: Palette;
   balloon!: Balloon;
   readonly wallet: Wallet = { coins: 0, streak: 0 };
+  /** Balloons left, counting the one in the air. */
+  lives = RUN.lives;
+  /** The town clock: seconds into this shift. */
+  shiftClock = 0;
+  /** The run: playing, over (no balloons left), or done (the festival is over). */
+  mode: 'play' | 'over' | 'done' = 'play';
+  paused = false;
+  menu: Menu | null = null;
   fares!: Fares;
   hazards: Flyer[] = [];
   pickups: Pickup[] = [];
@@ -107,6 +125,9 @@ export class GameScene extends Phaser.Scene {
   private gasAcc = { gas: 0 };
   private still = false;
   private leaving = false;
+  private nextExtra = RUN.extraEvery;
+  /** A menu waiting to open once the game over or the festival's end has sunk in. */
+  private pending: { t: number; menu: () => Menu; hi: boolean } | null = null;
 
   constructor() {
     super('game');
@@ -124,6 +145,15 @@ export class GameScene extends Phaser.Scene {
     this.wallet.coins = 0;
     this.wallet.streak = 0;
     this.log.length = 0;
+    this.lives = RUN.lives;
+    this.nextExtra = RUN.extraEvery;
+    this.mode = 'play';
+    this.paused = false;
+    this.menu = null;
+    this.pending = null;
+    // A restart from the pause menu must never leave the clocks stopped.
+    this.time.paused = false;
+    this.tweens.resumeAll();
     fitCamera(this, RENDER_SCALE);
     this.synth = Synth.of(this);
     this.music = this.synth ? new Music(this.synth) : null;
@@ -136,7 +166,11 @@ export class GameScene extends Phaser.Scene {
     this.loadShift(this.shiftIndex);
     this.music?.start();
     this.scene.launch('hud');
+    // Hiding the tab pauses the game.
+    const hidden = () => document.hidden && this.setPaused(true);
+    if (!ATTRACT) document.addEventListener('visibilitychange', hidden);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', hidden);
       this.clear();
       this.fx.destroy();
       this.synth?.burner(false, 0, false);
@@ -160,6 +194,7 @@ export class GameScene extends Phaser.Scene {
     this.gateOpen = false;
     this.gateT = 0;
     this.endT = 0;
+    this.shiftClock = 0;
     this.through = false;
     this.flash = 0;
     const gas = this.pads.get(0)!;
@@ -203,13 +238,108 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const dt = Math.min(0.05, delta / 1000);
     const c = this.controls?.read();
+    // A press that works a menu doesn't also fly: Enter on RESUME mustn't toggle the legs.
+    let input: Input = IDLE;
     if (c) {
       this.device = c.device;
       if (c.mute) toggleMute(this);
-      if (c.back) return this.toTitle();
+      if (this.menu) this.menuInput(c);
+      else if ((c.pause || c.back) && this.mode === 'play') this.setPaused(true);
+      else if (this.mode === 'play') input = c;
     }
-    if (!this.frozen) this.tick(dt, c ?? IDLE);
-    this.draw(dt);
+    if (!this.frozen && !this.paused) this.tick(dt, input);
+    this.draw(this.paused ? 0 : dt);
+  }
+
+  private menuInput(c: { nav: number; confirm: boolean; pause: boolean; back: boolean }) {
+    const m = this.menu!;
+    if (c.nav) {
+      m.sel = (m.sel + c.nav + m.items.length) % m.items.length;
+      this.sfx.step();
+    }
+    if (c.confirm) this.choose(m.sel);
+    else if (this.paused && c.pause) this.setPaused(false);
+    else if (c.back) this.leaveRun();
+  }
+
+  /** Picks menu item `i` (from the keys, a controller, or a click on the HUD). */
+  choose(i: number) {
+    const item = this.menu?.items[i];
+    if (!item) return;
+    this.menu!.sel = i;
+    this.sfx.select();
+    item.act();
+  }
+
+  /** Pauses or resumes. The frame clock keeps running; the scene's clocks, tweens, band and burner stop. */
+  setPaused(on: boolean) {
+    if (on === this.paused || (on && this.mode !== 'play') || this.leaving) return;
+    this.paused = on;
+    this.time.paused = on;
+    if (on) this.tweens.pauseAll();
+    else this.tweens.resumeAll();
+    this.sfx.pause(on);
+    if (on) {
+      this.music?.stop();
+      this.synth?.burner(false, 0, false);
+      const items = [{ text: 'RESUME', act: () => this.setPaused(false) }, { text: 'TITLE', act: () => this.leaveRun() }];
+      this.menu = { title: 'PAUSED', sub: `SHIFT ${this.shift.n} · ${this.shift.name}`, items, sel: 0 };
+    } else {
+      this.music?.start();
+      this.menu = null;
+    }
+    this.note(on ? 'pause' : 'resume');
+  }
+
+  /** Back to the title, keeping the score if it's the best. */
+  private leaveRun() {
+    saveHi(this.wallet.coins);
+    this.toTitle();
+  }
+
+  private restartAt(i: number) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.cameras.main.fadeOut(200);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart({ shift: i }));
+  }
+
+  /** The last balloon popped. */
+  private gameOver() {
+    this.mode = 'over';
+    this.fares.closeShift();
+    this.gateOpen = false;
+    const coins = this.wallet.coins, hi = saveHi(coins);
+    this.note('game-over', { coins, hi });
+    this.sfx.over();
+    const sub = `COINS ${four(coins)} · ${hi ? 'NEW HIGH SCORE!' : `HI ${four(loadHi())}`}`;
+    this.pending = {
+      t: 1.6, hi,
+      menu: () => ({ title: 'GAME OVER', sub, sel: 0, items: [{ text: `RETRY SHIFT ${this.shift.n}`, act: () => this.restartAt(this.shiftIndex) }, { text: 'TITLE', act: () => this.toTitle() }] }),
+    };
+  }
+
+  /** The last shift is over: the festival is done. */
+  private festivalOver() {
+    this.mode = 'done';
+    this.fares.closeShift();
+    const coins = this.wallet.coins, hi = saveHi(coins);
+    this.note('festival-over', { coins, hi });
+    const sub = `COINS ${four(coins)} · ${hi ? 'NEW HIGH SCORE!' : `HI ${four(loadHi())}`}`;
+    this.pending = {
+      t: 0.4, hi,
+      menu: () => ({ title: 'WHAT A FESTIVAL!', sub, sel: 0, items: [{ text: 'PLAY AGAIN', act: () => this.restartAt(0) }, { text: 'TITLE', act: () => this.toTitle() }] }),
+    };
+  }
+
+  /** The town clock strikes: the shift is over, and the fares go home. It costs no balloon. */
+  private clockStrikes() {
+    this.note('clock');
+    this.showBanner('THE CLOCK STRIKES', 'the shift is over', SHIFT_END);
+    this.endT = SHIFT_END;
+    this.fares.closeShift();
+    this.gateOpen = false;
+    this.sfx.clock();
   }
 
   private note(type: string, extra: Record<string, unknown> = {}) {
@@ -270,7 +400,7 @@ export class GameScene extends Phaser.Scene {
         this.note(`pickup-${p.kind}`);
       }
     }
-    if (!b.alive && !this.through && (this.respawnT -= dt) <= 0) {
+    if (!b.alive && !this.through && this.mode === 'play' && (this.respawnT -= dt) <= 0) {
       this.spawnBalloon(false);
       this.note('respawn');
     }
@@ -278,11 +408,31 @@ export class GameScene extends Phaser.Scene {
       this.lowGasT = 1.6;
       this.sfx.lowGas();
     }
-    if (this.endT > 0 && (this.endT -= dt) <= 0) {
+    // Each new 500 coins in the purse is another balloon.
+    while (this.mode === 'play' && this.wallet.coins >= this.nextExtra) {
+      this.nextExtra += RUN.extraEvery;
+      this.lives++;
+      this.fx.float(b.x, b.y - WORDS - 18, 'EXTRA BALLOON', P.ink);
+      this.sfx.extra();
+      this.note('extra', { lives: this.lives });
+    }
+    if (this.mode === 'play' && this.endT <= 0 && !this.through) {
+      this.shiftClock += dt;
+      if (this.shiftClock >= RUN.day) this.clockStrikes();
+    }
+    if (this.pending && (this.pending.t -= dt) <= 0) {
+      this.menu = this.pending.menu();
+      if (this.pending.hi) this.sfx.hi();
+      this.pending = null;
+    }
+    if (this.mode === 'play' && this.endT > 0 && (this.endT -= dt) <= 0) {
       this.endT = 0;
-      this.loadShift(this.shiftIndex + 1);
-      this.note('next-shift', { shift: this.shift.n });
-      return;
+      if (this.shiftIndex === SHIFTS.length - 1) this.festivalOver();
+      else {
+        this.loadShift(this.shiftIndex + 1);
+        this.note('next-shift', { shift: this.shift.n });
+        return;
+      }
     }
 
     // The burner's flame, the fans' puffs and the vent's.
@@ -367,20 +517,22 @@ export class GameScene extends Phaser.Scene {
       fx.kick(5);
       this.respawnT = HULL.respawn;
       this.wallet.streak = 0;
+      this.lives--;
       const up = this.fares.carry?.dest === 'UP';
       for (const f of this.fares.popped()) this.onFare(f);
       // The last fare is back on their roof, so the clouds close until they're aboard again.
       if (up) this.gateOpen = false;
+      if (this.lives <= 0) this.gameOver();
     } else if (e.type === 'gate') this.shiftClear();
     else if (e.type === 'liftoff') this.note('liftoff');
   }
 
-  /** Up through the gap: the shift is done. The last fare pays, and the gas left is a bonus. */
+  /** Up through the gap: the shift is done. The last fare pays, and the gas and the time left are a bonus. */
   private shiftClear() {
     const b = this.balloon, P = this.palette;
     b.alive = false;
     this.through = true;
-    const pay = this.fares.wentUp(this.wallet) + Math.round(b.gas / 2);
+    const pay = this.fares.wentUp(this.wallet) + Math.round(b.gas / 2 + Math.max(0, RUN.day - this.shiftClock) * RUN.timeBonus);
     this.wallet.coins += pay;
     this.note('shift-clear', { pay });
     this.showBanner('SHIFT CLEAR', `+${pay}`, SHIFT_END);
@@ -443,7 +595,7 @@ export class GameScene extends Phaser.Scene {
     const blink = b.safe > 0 && Math.floor(t * 14) % 2 === 0;
     this.view?.draw(b.x, b.y, b.gear, b.alive ? b.heat : 0, { hidden: !b.alive || blink, white: this.flashT > 0, empty: b.gas <= 0 });
     this.bannerT = Math.max(0, this.bannerT - dt);
-    for (const x of this.banner) x.setAlpha(Math.min(0.95, this.bannerT * 2));
+    for (const x of this.banner) x.setAlpha(this.menu ? 0 : Math.min(0.95, this.bannerT * 2));
     this.flashRect.setAlpha(0.12 * this.flash);
     const flicker = (hz: number) => this.still || Math.floor(t * hz) % 2 === 0;
 
@@ -600,6 +752,11 @@ export class GameScene extends Phaser.Scene {
       this.pickups = [];
       this.rig.clear();
     },
+    /** Sets the town clock to `secs` into the shift. */
+    clockTo: (secs: number) => (this.shiftClock = secs),
+    /** Sets the purse, or the balloons left. */
+    coins: (n: number) => (this.wallet.coins = n),
+    lives: (n: number) => (this.lives = n),
     /** The middle of the cloud gap, for flying through it. */
     gate: () => ({ x: (GATE.x0 + GATE.x1) / 2, y: BAR + 2 }),
   };

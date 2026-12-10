@@ -50,10 +50,12 @@ const n2 = await count();
 check('textures from replaced scenery are freed', n2 <= n1 + 2, `${n1} -> ${n2}`);
 console.log(`fps (headless, SwiftShader): ${await evaluate(`Math.round(${game}.loop.actualFps)`)}`);
 
-// Esc goes back to the title; a click on the title starts again.
+// Esc pauses and Esc again goes back to the title (since milestone 4); a click on the title starts again.
+await tap('Escape');
+await sleep(300);
 await tap('Escape');
 await until(() => evaluate(`${game}.scene.isActive('title') && !${game}.scene.isActive('game')`), 5000)
-  .then(() => check('Esc returns to the title', true), () => check('Esc returns to the title', false));
+  .then(() => check('Esc pauses, and Esc again returns to the title', true), () => check('Esc pauses, and Esc again returns to the title', false));
 await sleep(500);
 await click(832, 456);
 await until(() => evaluate(`${game}.scene.isActive('game')`), 5000)

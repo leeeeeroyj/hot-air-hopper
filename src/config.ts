@@ -140,5 +140,11 @@ export const ROCKET = { warn: 1.2, speed: 170, burst: 0.35, ring: 40, reach: 14 
 /** The geese fly in a V: offsets of the three from the leader, px. */
 export const GEESE: [number, number][] = [[0, 0], [12, -6], [12, 6]];
 
-/** Seconds a banner (SHIFT CLEAR, UP, PLEASE!) stays, and before the next shift loads. */
+/** Seconds a banner (SHIFT CLEAR, THE CLOCK STRIKES) stays, and before the next shift loads. */
 export const SHIFT_END = 3;
+
+/**
+ * A run: three balloons, and one more each time the purse reaches another 500 coins. The town clock strikes after
+ * `day` seconds of a shift. Clearing a shift pays a third of a coin for every second left on the clock.
+ */
+export const RUN = { lives: 3, extraEvery: 500, day: 150, timeBonus: 1 / 3 };

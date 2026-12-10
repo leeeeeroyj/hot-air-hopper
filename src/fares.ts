@@ -247,6 +247,14 @@ export class Fares {
     return FARES.base + Math.round(KINDS[f.kind].badge === 'fragile' && f.hurt ? 0 : f.tip) * sm;
   }
 
+  /** The shift is over (the clock struck, or the run ended): no more fares, and the waiting ones walk home. */
+  closeShift() {
+    this.closed = true;
+    this.carry = null;
+    this.rider = null;
+    for (const f of this.list) if (f.state !== 'leave') Object.assign(f, { state: 'leave', t: 0, say: null });
+  }
+
   /** The balloon popped: the passenger parachutes home to the roof they came from, and waits again. */
   popped(): FareEvent[] {
     const f = this.carry;

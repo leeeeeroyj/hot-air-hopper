@@ -34,6 +34,54 @@ export class Sfx {
     s.osc('triangle', 990, t + 0.06, 0.1, 0.07);
   }
 
+  /** A step between menu items. */
+  step() {
+    const s = this.go('step');
+    if (s) s.osc('triangle', 520, s.now, 0.05, 0.06);
+  }
+
+  /** Pause (two notes falling) or resume (rising). */
+  pause(on: boolean) {
+    const s = this.go(on ? 'pause' : 'resume');
+    if (!s) return;
+    const t = s.now, [a, b] = on ? [81, 74] : [74, 81];
+    s.vibes(this.key(a), t, 0.4, 0.07);
+    s.vibes(this.key(b), t + 0.1, 0.5, 0.07);
+  }
+
+  /** The town clock strikes three: deep FM bells. */
+  clock() {
+    const s = this.go('clock');
+    if (!s) return;
+    for (let i = 0; i < 3; i++) s.bell(mtof(this.key(58)), s.now + i * 0.7, 1.8, 0.14, 2.76, 1.6);
+  }
+
+  /** Game over: four Rhodes notes falling. */
+  over() {
+    const s = this.go('over');
+    if (!s) return;
+    const t = s.now;
+    [74, 70, 67, 62].forEach((m, i) => s.rhodes(this.key(m), t + i * 0.35, 0.8, 0.09, s.sfx));
+  }
+
+  /** An extra balloon: the mending bell and a run up the vibes. */
+  extra() {
+    const s = this.go('extra');
+    if (!s) return;
+    const t = s.now;
+    s.bell(mtof(this.key(86)), t, 1, 0.1, 3.5, 2);
+    [74, 77, 81, 86].forEach((m, i) => s.vibes(this.key(m), t + 0.08 + i * 0.07, 0.5, 0.06));
+  }
+
+  /** A new high score: a held chord under a fanfare on the vibes. */
+  hi() {
+    const s = this.go('hi');
+    if (!s) return;
+    const t = s.now;
+    [58, 62, 65, 69].forEach((m) => s.rhodes(this.key(m), t, 1.8, 0.07, s.sfx));
+    [74, 77, 81, 86, 89, 86, 93].forEach((m, i) => s.vibes(this.key(m), t + i * 0.11, 0.6, 0.07));
+  }
+
   /** Legs down (a falling clunk) or up (a rising one), with a latch click. */
   legs(down: boolean) {
     const s = this.go('legs');

@@ -1,6 +1,7 @@
 // One input layer. Keyboard: arrows or W A S D fly (up burns, down vents, the sides spin the fans), Space, X or Enter
-// raise and lower the legs, M sound, Esc back. Controller: left stick or D-pad flies, A legs, Y sound, Back returns.
-// The last device used decides the hints. Touch arrives in milestone 6.
+// raise and lower the legs, M sound, P or Esc pause. Controller: left stick or D-pad flies, A legs, Y sound, Start or
+// Back pauses. In menus, up and down choose and Enter, Space or A confirms. The last device used decides the hints.
+// Touch arrives in milestone 6.
 import Phaser from 'phaser';
 
 export type Device = 'keys' | 'pad';
@@ -14,11 +15,15 @@ export interface ControlState {
   legs: boolean;
   mute: boolean;
   back: boolean;
+  pause: boolean;
+  /** Menus: confirm, and a step up (-1) or down (1). */
+  confirm: boolean;
+  nav: -1 | 0 | 1;
   device: Device;
 }
 
 /** Standard gamepad mapping. */
-const BTN = { A: 0, Y: 3, BACK: 8 } as const;
+const BTN = { A: 0, Y: 3, BACK: 8, START: 9, UP: 12, DOWN: 13 } as const;
 
 type KeyName = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | 'A' | 'D' | 'W' | 'S';
 
@@ -50,17 +55,24 @@ export class Controls {
       legs: just('Space', 'KeyX', 'Enter', 'NumpadEnter'),
       mute: just('KeyM'),
       back: just('Escape'),
+      pause: just('KeyP'),
+      confirm: just('Enter', 'NumpadEnter', 'Space'),
+      nav: just('ArrowUp', 'KeyW') ? -1 : just('ArrowDown', 'KeyS') ? 1 : 0,
       device: this.device,
     };
-    if (s.up || s.down || s.left || s.right || s.legs || s.mute || s.back) this.device = 'keys';
+    if (s.up || s.down || s.left || s.right || s.legs || s.mute || s.back || s.pause) this.device = 'keys';
 
     const pad = this.scene.input.gamepad?.pad1;
     if (pad?.connected) {
-      const down = new Set<number>([BTN.A, BTN.Y, BTN.BACK].filter((i) => pad.buttons[i]?.pressed));
-      const edge = (i: number) => down.has(i) && !this.prevButtons.has(i);
-      this.prevButtons = down;
       const x = pad.leftStick.x, y = pad.leftStick.y;
       const up = pad.up || y < -0.35, dn = pad.down || y > 0.5, l = pad.left || x < -0.35, r = pad.right || x > 0.35;
+      // The stick's menu steps count as buttons, so a held stick steps once.
+      const down = new Set<number>([BTN.A, BTN.Y, BTN.BACK, BTN.START].filter((i) => pad.buttons[i]?.pressed));
+      if (up) down.add(BTN.UP);
+      if (dn) down.add(BTN.DOWN);
+      const prev = this.prevButtons;
+      const edge = (i: number) => down.has(i) && !prev.has(i);
+      this.prevButtons = down;
       if (up || dn || l || r || down.size) this.device = 'pad';
       s.up ||= up;
       s.down ||= dn;
@@ -69,6 +81,9 @@ export class Controls {
       s.legs ||= edge(BTN.A);
       s.mute ||= edge(BTN.Y);
       s.back ||= edge(BTN.BACK);
+      s.pause ||= edge(BTN.START);
+      s.confirm ||= edge(BTN.A);
+      if (!s.nav) s.nav = edge(BTN.UP) ? -1 : edge(BTN.DOWN) ? 1 : 0;
     }
     s.device = this.device;
     return s;

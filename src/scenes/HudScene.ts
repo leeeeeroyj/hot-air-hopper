@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import { isMuted, toggleMute } from '../audio/synth';
 import { ringDigit } from '../bubble';
-import { BAR, GAS, HUD_SCALE as U, HULL, KINDS, WIDTH } from '../config';
+import { BAR, GAS, HEIGHT, HUD_SCALE as U, HULL, KINDS, RUN, WIDTH } from '../config';
 import { colour } from '../effects';
 import { streakMul } from '../fares';
 import type { Palette } from '../palettes';
 import type { Shift } from '../shifts';
 import { label } from '../text';
 import { fitCamera } from '../view';
-import type { GameScene } from './GameScene';
+import type { GameScene, Menu } from './GameScene';
 
 /** An 'rgba(r,g,b,a)' string as a colour and an alpha. */
 function rgba(s: string): [number, number] {
@@ -25,8 +25,8 @@ function upArrow(g: Phaser.GameObjects.Graphics, x: number, y: number, color: nu
 type Arrow = 'up' | 'down' | 'left' | 'right';
 /** The hint strip per device: words, and arrows drawn as shapes. */
 const HINTS: Record<'keys' | 'pad', (string | Arrow)[]> = {
-  keys: ['up', ' BURNER   ', 'left', 'right', ' FANS   ', 'down', ' VENT   SPACE LEGS   M SOUND'],
-  pad: ['STICK FLIES   A LEGS   Y SOUND   BACK TITLE'],
+  keys: ['up', ' BURNER   ', 'left', 'right', ' FANS   ', 'down', ' VENT   SPACE LEGS   M SOUND   P PAUSE'],
+  pad: ['STICK FLIES   A LEGS   Y SOUND   START PAUSE'],
 };
 const isArrow = (p: string): p is Arrow => p === 'up' || p === 'down' || p === 'left' || p === 'right';
 
@@ -44,6 +44,9 @@ export class HudScene extends Phaser.Scene {
   private hailDigits: Phaser.GameObjects.Text[] = [];
   private bang!: Phaser.GameObjects.Text;
   private streak!: Phaser.GameObjects.Text;
+  private lives!: Phaser.GameObjects.Text;
+  /** The menu on show, its texts and its click targets. */
+  private panel: { menu: Menu; objects: Phaser.GameObjects.GameObject[]; device: string } | null = null;
   private hint: { texts: Phaser.GameObjects.Text[]; arrows: { dir: Arrow; x: number }[]; w: number; device: string } | null = null;
   private clock = 0;
 
@@ -57,6 +60,7 @@ export class HudScene extends Phaser.Scene {
     this.clock = 0;
     this.shown = null;
     this.hint = null;
+    this.panel = null;
     this.g = this.add.graphics();
     // The speaker: a tap target bigger than the icon.
     this.add.zone(388 * U, (BAR / 2) * U, 26 * U, BAR * U).setInteractive({ useHandCursor: true }).on('pointerdown', () => toggleMute(this.play));
@@ -79,7 +83,8 @@ export class HudScene extends Phaser.Scene {
     this.tip = t(229, '', 7, P.ink);
     this.hail = t(186, 'HAIL', 7, P.dim, 'right');
     this.bang = t(290, '!', 8, P.ink);
-    this.streak = t(352, '', 8, P.accent);
+    this.lives = t(331, '', 7, P.ink);
+    this.streak = t(356, '', 8, P.accent);
     this.shown = shift;
   }
 
@@ -91,6 +96,8 @@ export class HudScene extends Phaser.Scene {
     const g = this.g.clear(), [bg, ba] = rgba(P.hud), W = WIDTH * U;
     g.fillStyle(bg, ba).fillRect(0, 0, W, BAR * U);
     g.fillStyle(0xffffff, 0.12).fillRect(0, (BAR - 1) * U, W, U);
+    // The town clock: a line under the bar that fills as the shift runs.
+    g.fillStyle(colour(P.clock), 1).fillRect(0, (BAR - 1) * U, W * Math.min(1, game.shiftClock / RUN.day), U);
 
     // Coins: a ringed coin and the count.
     g.lineStyle(U, colour(P.accent), 1).strokeCircle(7 * U, 6.5 * U, 3.5 * U);
@@ -151,9 +158,22 @@ export class HudScene extends Phaser.Scene {
       }
     }
 
-    // The streak multiplier, once there is one.
+    // Balloons left: a little balloon and a count.
+    g.fillStyle(colour(P.ink), 1).fillCircle(326 * U, 5.6 * U, 2.6 * U).fillRect(325.2 * U, 8.6 * U, 1.6 * U, 1.6 * U);
+    g.lineStyle(0.4 * U, colour(P.ink), 1).lineBetween(324 * U, 7.4 * U, 325.4 * U, 8.8 * U).lineBetween(328 * U, 7.4 * U, 326.6 * U, 8.8 * U);
+    this.lives.setText(`×${Math.max(0, game.lives)}`);
+
+    // The streak multiplier, once there is one, after a star.
     const sm = streakMul(game.wallet.streak);
     this.streak.setVisible(sm > 1).setText(`×${sm}`);
+    if (sm > 1) {
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5, r = (i % 2 ? 1.5 : 3.6) * U;
+        pts.push(new Phaser.Math.Vector2(351.5 * U + Math.cos(a) * r, 6.8 * U + Math.sin(a) * r));
+      }
+      g.fillStyle(colour(P.accent), 1).fillPoints(pts, true);
+    }
 
     // The speaker: sound waves, or a cross when muted.
     g.fillStyle(colour(P.dim), 1).fillRect(383 * U, 5 * U, 2 * U, 3 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 3 * U, 388 * U, 10 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 10 * U, 385 * U, 8.4 * U);
@@ -169,11 +189,50 @@ export class HudScene extends Phaser.Scene {
     }
 
     this.drawHint(g, P, game);
+    this.drawMenu(g, P, game);
+  }
+
+  /**
+   * The menu over the game: a veil, a title and a line, and buttons 48 HUD units tall. The chosen button is filled,
+   * the others outlined, so the choice reads by shape. A click on a button picks it.
+   */
+  private drawMenu(g: Phaser.GameObjects.Graphics, P: Palette, game: GameScene) {
+    const m = game.menu;
+    if (this.panel && (this.panel.menu !== m || this.panel.device !== game.device)) {
+      for (const o of this.panel.objects) o.destroy();
+      this.panel = null;
+    }
+    if (!m) return;
+    const W = WIDTH * U, cx = W / 2, bw = 120 * U, bh = 48, top = 108 * U;
+    const y = (i: number) => top + i * (bh + 8);
+    if (!this.panel) {
+      const objects: Phaser.GameObjects.GameObject[] = [];
+      const ink = P.plateInk;
+      objects.push(label(this, cx, 70 * U, m.title, 22 * U, P.accent, { title: true, zoom: U, align: 'center', stroke: ink, strokeWidth: 3 * U }).setOrigin(0.5));
+      objects.push(label(this, cx, 90 * U, m.sub, 8 * U, P.ink, { zoom: U, align: 'center', stroke: ink, strokeWidth: 2 * U }).setOrigin(0.5));
+      m.items.forEach((it, i) => {
+        objects.push(label(this, cx, y(i) + bh / 2, it.text, 9 * U, P.ink, { zoom: U, align: 'center' }).setOrigin(0.5));
+        objects.push(this.add.zone(cx, y(i) + bh / 2, bw, bh).setInteractive({ useHandCursor: true }).on('pointerdown', () => game.choose(i)));
+      });
+      const hint = game.device === 'pad' ? 'STICK CHOOSES · A PICKS' : 'UP AND DOWN CHOOSE · ENTER PICKS';
+      objects.push(label(this, cx, y(m.items.length) + 12 * U, hint, 7 * U, P.ink, { zoom: U, align: 'center', stroke: ink, strokeWidth: 2 * U }).setOrigin(0.5));
+      this.panel = { menu: m, objects, device: game.device };
+    }
+    g.fillStyle(0x060412, 0.62).fillRect(0, BAR * U, W, (HEIGHT - BAR) * U);
+    m.items.forEach((_, i) => {
+      const on = i === m.sel, text = this.panel!.objects[2 + i * 2] as Phaser.GameObjects.Text;
+      if (on) g.fillStyle(colour(P.ink), 1).fillRoundedRect(cx - bw / 2, y(i), bw, bh, 6 * U);
+      else {
+        g.fillStyle(colour(P.plateInk), 0.9).fillRoundedRect(cx - bw / 2, y(i), bw, bh, 6 * U);
+        g.lineStyle(U, colour(P.ink), 1).strokeRoundedRect(cx - bw / 2, y(i), bw, bh, 6 * U);
+      }
+      text.setColor(on ? P.plateInk : P.ink);
+    });
   }
 
   /** The controls for the device in use, on a dark strip at the bottom, for the first seconds of a shift. */
   private drawHint(g: Phaser.GameObjects.Graphics, P: Palette, game: GameScene) {
-    const show = game.hintT > 0 && Math.floor(this.clock * 1.2) % 4 !== 3;
+    const show = game.hintT > 0 && !game.menu && Math.floor(this.clock * 1.2) % 4 !== 3;
     if (this.hint && (this.hint.device !== game.device || !show)) this.clearHint();
     if (!show) return;
     if (!this.hint) {

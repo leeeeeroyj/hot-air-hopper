@@ -6,6 +6,7 @@ import { restoreMute, Synth, toggleMute } from '../audio/synth';
 import { RENDER_SCALE, SPRITES, TEXT, WIDTH } from '../config';
 import { Backdrop, DEPTH } from '../backdrop';
 import { BalloonView } from '../balloonView';
+import { loadHi } from '../hi';
 import { SHIFTS } from '../shifts';
 import { label } from '../text';
 import { fitCamera, reducedMotion } from '../view';
@@ -59,6 +60,8 @@ export class TitleScene extends Phaser.Scene {
     this.start = text(104, '> START <', 14, TEXT.accent);
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     text(124, touch ? 'TAP TO START' : 'PRESS ENTER, OR CLICK', 7, TEXT.ink);
+    const hi = loadHi();
+    if (hi > 0) text(138, `HI ${String(hi).padStart(4, '0')}`, 8, TEXT.ink);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.begin());
     this.input.keyboard?.on('keydown-SPACE', () => this.begin());
