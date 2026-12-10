@@ -1,7 +1,7 @@
 // One input layer. Keyboard: arrows or W A S D fly (up burns, down vents, the sides spin the fans), Space, X or Enter
 // raise and lower the legs, M sound, P or Esc pause. Controller: left stick or D-pad flies, A legs, Y sound, Start or
-// Back pauses. Touch: the floating stick flies, a tap on the right works the legs, the II pauses and the speaker mutes
-// (touch.ts). In menus, up and down choose and Enter, Space or A confirms; a click or tap picks. The last device used
+// Back pauses. Touch: the floating stick steers (the sides spin the fans, down vents), BURN held fires the burner, LEGS
+// tapped works the legs, the II pauses and the speaker mutes (touch.ts). In menus, up and down choose and Enter, Space or A confirms; a click or tap picks. The last device used
 // decides the hints.
 import Phaser from 'phaser';
 import { touchControls } from './touch';
@@ -95,10 +95,11 @@ export class Controls {
       if (!s.nav) s.nav = edge(BTN.UP) ? -1 : edge(BTN.DOWN) ? 1 : 0;
     }
 
-    // Touch: the stick's push past its thresholds (down needs a firmer push: the vent is the risky one) and the taps.
+    // Touch: the stick's push past its thresholds (down needs a firmer push: the vent is the risky one), BURN, and the
+    // taps. Up on the stick does nothing: the burner is its own button.
     const t = touchControls, v = t.stick(), legs = t.took('legs'), pause = t.took('pause'), mute = t.took('mute');
+    s.up ||= t.burning;
     if (v) {
-      s.up ||= v.y < -0.4;
       s.down ||= v.y > 0.6;
       s.left ||= v.x < -0.4;
       s.right ||= v.x > 0.4;
