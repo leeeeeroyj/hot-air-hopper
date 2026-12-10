@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ATTRACT } from '../attract';
+import { ATTRACT, DEMO, DEMO_SECS, seeded } from '../attract';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { Synth, toggleMute } from '../audio/synth';
@@ -14,6 +14,7 @@ import { Fares, streakMul, type Dest, type FareEvent, type Wallet } from '../far
 import { hitBy, makeHazards, moveHazards, type Air, type Flyer, type HazardEvent } from '../hazards';
 import { loadHi, saveHi } from '../hi';
 import type { Palette } from '../palettes';
+import { Pilot } from '../pilot';
 import { blockAt, SHIFTS, solidsOf, waterAt, type Pad, type Shift, type Solid } from '../shifts';
 import { label } from '../text';
 import { touchControls } from '../touch';
@@ -40,6 +41,10 @@ export interface Menu {
 }
 
 const IDLE: Input = { up: false, down: false, left: false, right: false, legs: false };
+/** The shifts a demo opens on (indexes into SHIFTS), picked by its seed: all three times of day, and the shifts the
+ * pilot flies well. */
+export const DEMO_SHIFTS = [0, 1, 4, 5, 8, 10];
+const STEP = 1 / 60;
 const four = (n: number) => String(Math.max(0, Math.floor(n))).padStart(4, '0');
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Words over the balloon rise from this far above it: clear of the passenger's bubble. */
@@ -151,12 +156,25 @@ export class GameScene extends Phaser.Scene {
   private finaleT = 0;
   private finaleNext = 0;
 
+  /** The demo's seed, in attract mode. */
+  attract: number | undefined;
+  /** Demos started since the page loaded (the attract test counts them). */
+  static demos = 0;
+  private pilot: Pilot | null = null;
+  /** The shift's randomness: seeded in a demo, so a seed repeats it. */
+  private rng: () => number = Math.random;
+  /** A demo's time on the wall clock, its unspent frame time (it runs in fixed steps), and the wait after its end. */
+  private demoT = 0;
+  private demoAcc = 0;
+  private demoEnd = 0;
+
   constructor() {
     super('game');
   }
 
-  init(data: { shift?: number }) {
-    this.shiftIndex = data.shift ?? 0;
+  init(data: { shift?: number; attract?: number }) {
+    this.attract = ATTRACT ? (data.attract ?? 0) : undefined;
+    this.shiftIndex = this.attract !== undefined ? DEMO_SHIFTS[this.attract % DEMO_SHIFTS.length] : (data.shift ?? 0);
   }
 
   create() {
@@ -181,11 +199,21 @@ export class GameScene extends Phaser.Scene {
     this.music = this.synth ? new Music(this.synth) : null;
     this.sfx = new Sfx(this.synth, this.music);
     this.controls = ATTRACT ? null : new Controls(this);
+    const demo = this.attract !== undefined;
+    this.rng = demo ? seeded(this.attract!) : Math.random;
+    this.pilot = demo ? new Pilot(this.rng) : null;
+    this.demoT = this.demoAcc = this.demoEnd = 0;
+    if (demo) GameScene.demos++;
     this.fx = new Effects(this, this.still);
     this.marks = this.add.graphics().setDepth(DEPTH.sprites + 4);
     this.rig = this.add.graphics().setDepth(DEPTH.sprites - 1);
     this.flashRect = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0xffe8c0, 0).setOrigin(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.light);
     this.loadShift(this.shiftIndex);
+    // A demo opens mid-flight: its first seconds are flown unseen.
+    if (demo) {
+      for (let t = 0; t < DEMO.preroll; t += STEP) this.tick(STEP, this.pilot!.fly(this));
+      this.bannerT = 0;
+    }
     this.music?.start();
     this.scene.launch('hud');
     // Hiding the tab pauses the game, and so does turning a phone upright.
@@ -239,8 +267,8 @@ export class GameScene extends Phaser.Scene {
     this.props.push(this.add.image(gas.x1 - 7, gas.y - 8, 'gas').setDepth(DEPTH.sprites));
     this.view = new BalloonView(this);
     this.spawnBalloon(true);
-    this.fares = new Fares(this.pads, shift.kinds, shift.maxWait, undefined, Math.random, (pad) => this.tideCovers(pad, 14));
-    this.hazards = makeHazards(shift.hazards);
+    this.fares = new Fares(this.pads, shift.kinds, shift.maxWait, undefined, this.rng, (pad) => this.tideCovers(pad, 14));
+    this.hazards = makeHazards(shift.hazards, this.rng);
     const sprites = (h: Flyer) => (h.type === 'geese' ? GEESE.map(() => 'goose') : h.type === 'diver' ? ['gull'] : h.type === 'stunt' ? ['plane'] : h.type === 'sheet' || h.type === 'sails' ? [] : [h.type]);
     this.flyers = this.hazards.map((h) => sprites(h).map((key) => this.add.image(h.x, h.y, key).setDepth(DEPTH.sprites)));
     const pick = (kind: Pickup['kind'], [x, y]: [number, number]): Pickup => ({ kind, x, y, img: this.add.image(x, y, kind).setDepth(DEPTH.sprites) });
@@ -248,7 +276,7 @@ export class GameScene extends Phaser.Scene {
     this.riderBubble = new Bubble(this);
     this.music?.set(shift.tod, shift.music.tr, shift.music.bpm);
     this.showBanner(`SHIFT ${shift.n} · ${shift.name}`, this.palette.label, 2.4);
-    this.hintT = 7;
+    this.hintT = this.attract !== undefined ? 0 : 7;
   }
 
   /** Big words in the sky, behind the sprites, fading after `t` s. */
@@ -273,6 +301,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const dt = Math.min(0.05, delta / 1000);
+    if (this.attract !== undefined) return this.demoFrame(dt, delta / 1000);
     // The touch controls show only while flying, and the LEGS button shows the legs.
     touchControls.show(!ATTRACT && this.mode === 'play' && !this.paused && !this.menu && !this.leaving);
     touchControls.legsDown = this.balloon.gear;
@@ -288,6 +317,29 @@ export class GameScene extends Phaser.Scene {
     }
     if (!this.frozen && !this.paused) this.tick(dt, input);
     this.draw(this.paused ? 0 : dt);
+  }
+
+  /**
+   * A demo's frame: the pilot flies in fixed steps (so a seed repeats), and the next demo starts after this one ends
+   * or has run DEMO_SECS on the wall clock.
+   */
+  private demoFrame(dt: number, wall: number) {
+    this.demoT += wall;
+    if (this.demoEnd > 0 && (this.demoEnd -= dt) <= 0) return this.nextDemo();
+    if (this.demoT > DEMO_SECS) return this.nextDemo();
+    this.demoAcc = Math.min(this.demoAcc + dt, STEP * 4);
+    while (this.demoAcc >= STEP && !this.leaving) {
+      this.demoAcc -= STEP;
+      this.tick(STEP, this.pilot!.fly(this));
+    }
+    this.draw(dt);
+  }
+
+  private nextDemo() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.cameras.main.fadeOut(200);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart({ attract: (this.attract! + 1) % 2 ** 31 }));
   }
 
   private menuInput(c: { nav: number; confirm: boolean; pause: boolean; back: boolean }) {
@@ -353,6 +405,8 @@ export class GameScene extends Phaser.Scene {
     this.mode = 'over';
     this.fares.closeShift();
     this.gateOpen = false;
+    // A demo has no game-over panel: the next one starts.
+    if (this.attract !== undefined) return void (this.demoEnd = DEMO.end);
     const coins = this.wallet.coins, hi = saveHi(coins);
     this.note('game-over', { coins, hi });
     // The band stops for the stinger.
@@ -370,6 +424,7 @@ export class GameScene extends Phaser.Scene {
   private festivalOver() {
     this.mode = 'done';
     this.fares.closeShift();
+    if (this.attract !== undefined) return void (this.demoEnd = DEMO.end + 2);
     const coins = this.wallet.coins, hi = saveHi(coins);
     this.note('festival-over', { coins, hi });
     this.music?.stop();
@@ -427,7 +482,7 @@ export class GameScene extends Phaser.Scene {
     }
     for (const e of this.fares.update(dt, b, this.wallet)) this.onFare(e);
     const air: Air = { wind: this.windSheets, target: b.alive && !this.through ? b : null };
-    for (const e of moveHazards(this.hazards, dt, Math.random, air)) this.onHazard(e);
+    for (const e of moveHazards(this.hazards, dt, this.rng, air)) this.onHazard(e);
     if (b.alive && b.safe <= 0) {
       const hit = hitBy(this.hazards, b);
       if (hit) {

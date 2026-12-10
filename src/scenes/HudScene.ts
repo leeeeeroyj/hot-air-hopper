@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { isMuted, toggleMute } from '../audio/synth';
 import { ringDigit } from '../bubble';
-import { BAR, GAS, HEIGHT, HUD_SCALE as U, HULL, KINDS, RUN, WIDTH } from '../config';
+import { BAR, GAS, HEIGHT, HUD_SCALE as U, HULL, KINDS, RENDER_SCALE, RUN, WIDTH } from '../config';
 import { colour } from '../effects';
 import { streakMul } from '../fares';
 import type { Palette } from '../palettes';
@@ -57,7 +57,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   create() {
-    fitCamera(this, U);
+    // HUD units are half a game px whatever the render scale.
+    fitCamera(this, RENDER_SCALE / U);
     this.play = this.scene.get('game') as GameScene;
     this.clock = 0;
     this.shown = null;
@@ -180,6 +181,11 @@ export class HudScene extends Phaser.Scene {
       g.fillStyle(colour(P.accent), 1).fillPoints(pts, true);
     }
 
+    this.drawHint(g, P, game);
+    this.drawMenu(g, P, game);
+    // A demo has no sound or pause to offer.
+    if (game.attract !== undefined) return;
+
     // The speaker: sound waves, or a cross when muted.
     const sx = -4;
     g.fillStyle(colour(P.dim), 1).fillRect((383 + sx) * U, 5 * U, 2 * U, 3 * U).fillTriangle((385 + sx) * U, 4.6 * U, (388 + sx) * U, 3 * U, (388 + sx) * U, 10 * U).fillTriangle((385 + sx) * U, 4.6 * U, (388 + sx) * U, 10 * U, (385 + sx) * U, 8.4 * U);
@@ -197,9 +203,6 @@ export class HudScene extends Phaser.Scene {
     g.fillStyle(colour(P.dim), 1);
     if (game.paused) g.fillTriangle(404.5 * U, 3.5 * U, 404.5 * U, 9.5 * U, 409.5 * U, 6.5 * U);
     else g.fillRect(404 * U, 3.5 * U, 2 * U, 6 * U).fillRect(408 * U, 3.5 * U, 2 * U, 6 * U);
-
-    this.drawHint(g, P, game);
-    this.drawMenu(g, P, game);
   }
 
   /**

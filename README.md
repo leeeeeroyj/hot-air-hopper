@@ -62,6 +62,8 @@ Press START on the title and you start Harbour Wall, shift 1, on a festival morn
 | 11. Firework Pier | Rockets fizz, then shoot straight up. Geese cross overhead. |
 | 12. Grand Finale | Fireworks, geese, a biplane and a kite all at once, and the last gap opens into the fireworks. |
 
+Add `?attract` to the address and the game plays itself, silently, one 40-second demo after another. An autopilot flies the real balloon: it takes fares, tops up at the gas stand, grabs coins and ducks under the geese. Each demo's shift is picked by `?seed=<n>` (or at random). It's the mode the [Arcadia](https://leeeeeroyj.github.io/arcadia/) cabinets show.
+
 If your system asks for reduced motion, the screen doesn't shake or roll, nothing flashes, there are fewer sparks, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
 
 ## Controls
@@ -104,6 +106,8 @@ src/
   fares.ts           passengers: hailing, boarding, riding, paying
   hazards.ts         kites, gulls, biplanes, geese, fireworks, sheets, sails and stunt planes
   hi.ts              the high score
+  attract.ts         the ?attract demo mode's settings
+  pilot.ts           the demo's autopilot
   controls.ts        keyboard, controller and touch input
   touch.ts           the touch stick, BURN and LEGS buttons and top-bar targets
   effects.ts         sparks, flame, puffs, rising words and shake

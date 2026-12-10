@@ -1,9 +1,13 @@
 // Every fixed number the game uses. Gameplay numbers arrive with the milestones that use them (design/BUILD-PLAN.md).
+import { ATTRACT } from './attract';
 
-/** The design screen in game pixels; the canvas renders at RENDER_SCALE times this. */
+/**
+ * The design screen in game pixels; the canvas renders at RENDER_SCALE times this. A demo only ever shows in a small
+ * frame on Arcadia's TV, so it renders at half that, and its scenery paints four times faster.
+ */
 export const WIDTH = 416;
 export const HEIGHT = 228;
-export const RENDER_SCALE = 4;
+export const RENDER_SCALE = ATTRACT ? 2 : 4;
 /** The HUD's top bar, game px. */
 export const BAR = 13;
 

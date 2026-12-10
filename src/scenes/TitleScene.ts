@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ATTRACT } from '../attract';
+import { ATTRACT, attractSeed } from '../attract';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { restoreMute, Synth, toggleMute } from '../audio/synth';
@@ -32,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     // A demo goes straight into play, once the sprites are loaded.
-    if (ATTRACT) return void this.scene.start('game');
+    if (ATTRACT) return void this.scene.start('game', { attract: attractSeed() });
     this.leaving = false;
     this.clock = 0;
     this.still = reducedMotion();
