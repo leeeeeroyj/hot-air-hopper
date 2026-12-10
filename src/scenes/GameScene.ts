@@ -16,6 +16,7 @@ import { loadHi, saveHi } from '../hi';
 import type { Palette } from '../palettes';
 import { blockAt, SHIFTS, solidsOf, waterAt, type Pad, type Shift, type Solid } from '../shifts';
 import { label } from '../text';
+import { touchControls } from '../touch';
 import { fitCamera, reducedMotion } from '../view';
 
 /** One frame's input to the simulation: the thrust, and whether the legs button went down. */
@@ -88,7 +89,7 @@ export class GameScene extends Phaser.Scene {
   pickups: Pickup[] = [];
   solids: Solid[] = [];
   pads = new Map<number, Pad>();
-  device: Device = 'keys';
+  device: Device = touchControls.coarse ? 'touch' : 'keys';
   /** The cloud gap is open for the last fare, and how far its puffs have parted (0 to 1). */
   gateOpen = false;
   gateT = 0;
@@ -187,11 +188,20 @@ export class GameScene extends Phaser.Scene {
     this.loadShift(this.shiftIndex);
     this.music?.start();
     this.scene.launch('hud');
-    // Hiding the tab pauses the game.
+    // Hiding the tab pauses the game, and so does turning a phone upright.
     const hidden = () => document.hidden && this.setPaused(true);
-    if (!ATTRACT) document.addEventListener('visibilitychange', hidden);
+    const upright = window.matchMedia?.('(orientation: portrait)');
+    const turned = () => upright?.matches && touchControls.coarse && this.setPaused(true);
+    if (!ATTRACT) {
+      document.addEventListener('visibilitychange', hidden);
+      upright?.addEventListener('change', turned);
+      touchControls.armed = true;
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', hidden);
+      upright?.removeEventListener('change', turned);
+      touchControls.armed = false;
+      touchControls.show(false);
       this.clear();
       this.fx.destroy();
       this.synth?.burner(false, 0, false);
@@ -263,6 +273,9 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const dt = Math.min(0.05, delta / 1000);
+    // The touch controls show only while flying, and the LEGS button shows the legs.
+    touchControls.show(!ATTRACT && this.mode === 'play' && !this.paused && !this.menu && !this.leaving);
+    touchControls.legsDown = this.balloon.gear;
     const c = this.controls?.read();
     // A press that works a menu doesn't also fly: Enter on RESUME mustn't toggle the legs.
     let input: Input = IDLE;
@@ -295,6 +308,11 @@ export class GameScene extends Phaser.Scene {
     this.menu!.sel = i;
     this.sfx.select();
     item.act();
+  }
+
+  /** The II: pauses a flight, resumes a pause. */
+  togglePause() {
+    this.setPaused(!this.paused);
   }
 
   /** Pauses or resumes. The frame clock keeps running; the scene's clocks, tweens, band and burner stop. */

@@ -66,19 +66,19 @@ If your system asks for reduced motion, the screen doesn't shake or roll, nothin
 
 ## Controls
 
-| | Keyboard | Controller |
-| --- | --- | --- |
-| Burner | ↑ or W | Left stick up or D-pad up |
-| Fans | ← → or A D | Left stick or D-pad |
-| Vent | ↓ or S | Left stick down or D-pad down |
-| Legs up and down | Space, X or Enter | A |
-| Sound on and off | M, or click the speaker | Y |
-| Start | Enter or Space, or click **START** | A or Start |
-| Pause | P or Esc | Start or Back |
-| Menus: choose | ↑ ↓ or W S | Left stick or D-pad |
-| Menus: pick | Enter or Space, or click the button | A |
+| | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Burner | ↑ or W | Left stick up or D-pad up | Left thumb: push up |
+| Fans | ← → or A D | Left stick or D-pad | Left thumb: push left or right |
+| Vent | ↓ or S | Left stick down or D-pad down | Left thumb: push down |
+| Legs up and down | Space, X or Enter | A | Tap anywhere on the right |
+| Sound on and off | M, or click the speaker | Y | Tap the speaker, top right |
+| Start | Enter or Space, or click **START** | A or Start | Tap the screen |
+| Pause | P or Esc, or click **II** | Start or Back | Tap **II**, top right |
+| Menus: choose | ↑ ↓ or W S | Left stick or D-pad | |
+| Menus: pick | Enter or Space, or click the button | A | Tap the button |
 
-Switching to another tab pauses the game too. In the pause menu, P or Start resumes, and Esc or Back goes to the title. Controllers show up once you press a button. Touch controls aren't in yet.
+On a phone, play it sideways. The stick appears wherever your left thumb lands and follows it if it wanders. The LEGS button in the corner is filled while the legs are down. Switching to another tab, or turning the phone upright, pauses the game too. In the pause menu, P, Start or **II** resumes, and Esc or Back goes to the title. Controllers show up once you press a button.
 
 ## Run it locally
 
@@ -104,7 +104,8 @@ src/
   fares.ts           passengers: hailing, boarding, riding, paying
   hazards.ts         kites, gulls, biplanes, geese, fireworks, sheets, sails and stunt planes
   hi.ts              the high score
-  controls.ts        keyboard and controller input
+  controls.ts        keyboard, controller and touch input
+  touch.ts           the touch stick, LEGS button and top-bar targets
   effects.ts         sparks, flame, puffs, rising words and shake
   bubble.ts          speech bubbles
   audio/             the synth voices, the band and the sound effects

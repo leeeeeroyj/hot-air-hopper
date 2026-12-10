@@ -1,10 +1,12 @@
 // One input layer. Keyboard: arrows or W A S D fly (up burns, down vents, the sides spin the fans), Space, X or Enter
 // raise and lower the legs, M sound, P or Esc pause. Controller: left stick or D-pad flies, A legs, Y sound, Start or
-// Back pauses. In menus, up and down choose and Enter, Space or A confirms. The last device used decides the hints.
-// Touch arrives in milestone 6.
+// Back pauses. Touch: the floating stick flies, a tap on the right works the legs, the II pauses and the speaker mutes
+// (touch.ts). In menus, up and down choose and Enter, Space or A confirms; a click or tap picks. The last device used
+// decides the hints.
 import Phaser from 'phaser';
+import { touchControls } from './touch';
 
-export type Device = 'keys' | 'pad';
+export type Device = 'keys' | 'pad' | 'touch';
 
 export interface ControlState {
   up: boolean;
@@ -28,7 +30,8 @@ const BTN = { A: 0, Y: 3, BACK: 8, START: 9, UP: 12, DOWN: 13 } as const;
 type KeyName = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | 'A' | 'D' | 'W' | 'S';
 
 export class Controls {
-  device: Device = 'keys';
+  /** Phones and tablets start in touch mode, so the hints are right before the first touch. */
+  device: Device = touchControls.coarse ? 'touch' : 'keys';
   private readonly keys: Record<KeyName, Phaser.Input.Keyboard.Key>;
   /** Keys pressed since the last read, kept so a tap shorter than a frame still counts. */
   private presses = new Set<string>();
@@ -40,7 +43,13 @@ export class Controls {
       if (!e.repeat) this.presses.add(e.code);
     };
     scene.input.keyboard!.on('keydown', key);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.keyboard?.off('keydown', key));
+    // A click is the keyboard-and-mouse player; a tap on the game (a menu button, say) is touch.
+    const point = (p: Phaser.Input.Pointer) => (this.device = p.wasTouch ? 'touch' : 'keys');
+    scene.input.on('pointerdown', point);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.input.keyboard?.off('keydown', key);
+      scene.input.off('pointerdown', point);
+    });
   }
 
   read(): ControlState {
@@ -85,6 +94,20 @@ export class Controls {
       s.confirm ||= edge(BTN.A);
       if (!s.nav) s.nav = edge(BTN.UP) ? -1 : edge(BTN.DOWN) ? 1 : 0;
     }
+
+    // Touch: the stick's push past its thresholds (down needs a firmer push: the vent is the risky one) and the taps.
+    const t = touchControls, v = t.stick(), legs = t.took('legs'), pause = t.took('pause'), mute = t.took('mute');
+    if (v) {
+      s.up ||= v.y < -0.4;
+      s.down ||= v.y > 0.6;
+      s.left ||= v.x < -0.4;
+      s.right ||= v.x > 0.4;
+    }
+    s.legs ||= legs;
+    s.pause ||= pause;
+    s.mute ||= mute;
+    if (t.active || legs || pause || mute) this.device = 'touch';
+    t.render();
     s.device = this.device;
     return s;
   }

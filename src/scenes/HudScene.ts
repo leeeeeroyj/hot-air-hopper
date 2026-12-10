@@ -24,10 +24,12 @@ function upArrow(g: Phaser.GameObjects.Graphics, x: number, y: number, color: nu
 
 type Arrow = 'up' | 'down' | 'left' | 'right';
 /** The hint strip per device: words, and arrows drawn as shapes. */
-const HINTS: Record<'keys' | 'pad', (string | Arrow)[]> = {
+const HINTS: Record<'keys' | 'pad' | 'touch', (string | Arrow)[]> = {
   keys: ['up', ' BURNER   ', 'left', 'right', ' FANS   ', 'down', ' VENT   SPACE LEGS   M SOUND   P PAUSE'],
   pad: ['STICK FLIES   A LEGS   Y SOUND   START PAUSE'],
+  touch: ['LEFT THUMB FLIES   TAP THE RIGHT FOR LEGS   II PAUSE'],
 };
+const MENU_HINTS = { keys: 'UP AND DOWN CHOOSE · ENTER PICKS', pad: 'STICK CHOOSES · A PICKS', touch: 'TAP TO PICK' };
 const isArrow = (p: string): p is Arrow => p === 'up' || p === 'down' || p === 'left' || p === 'right';
 
 /** The top bar over the game, and the controls hint. Coordinates are HUD units: half a game pixel. */
@@ -62,8 +64,11 @@ export class HudScene extends Phaser.Scene {
     this.hint = null;
     this.panel = null;
     this.g = this.add.graphics();
-    // The speaker: a tap target bigger than the icon.
-    this.add.zone(388 * U, (BAR / 2) * U, 26 * U, BAR * U).setInteractive({ useHandCursor: true }).on('pointerdown', () => toggleMute(this.play));
+    // Click targets bigger than the speaker and the II. Taps on them are touch.ts's, which makes their targets taller.
+    const click = (x: number, w: number, act: () => void) =>
+      this.add.zone(x * U, (BAR / 2) * U, w * U, BAR * U).setInteractive({ useHandCursor: true }).on('pointerdown', (p: Phaser.Input.Pointer) => p.wasTouch || act());
+    click(385.5, 23, () => toggleMute(this.play));
+    click(407, 18, () => this.play.togglePause());
   }
 
   /** Rebuilds the bar's text for a shift (its name and palette). */
@@ -176,17 +181,22 @@ export class HudScene extends Phaser.Scene {
     }
 
     // The speaker: sound waves, or a cross when muted.
-    g.fillStyle(colour(P.dim), 1).fillRect(383 * U, 5 * U, 2 * U, 3 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 3 * U, 388 * U, 10 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 10 * U, 385 * U, 8.4 * U);
+    const sx = -4;
+    g.fillStyle(colour(P.dim), 1).fillRect((383 + sx) * U, 5 * U, 2 * U, 3 * U).fillTriangle((385 + sx) * U, 4.6 * U, (388 + sx) * U, 3 * U, (388 + sx) * U, 10 * U).fillTriangle((385 + sx) * U, 4.6 * U, (388 + sx) * U, 10 * U, (385 + sx) * U, 8.4 * U);
     g.lineStyle(0.6 * U, colour(P.dim), 1);
-    if (isMuted()) g.lineBetween(390 * U, 4.5 * U, 394 * U, 8.5 * U).lineBetween(394 * U, 4.5 * U, 390 * U, 8.5 * U);
+    if (isMuted()) g.lineBetween((390 + sx) * U, 4.5 * U, (394 + sx) * U, 8.5 * U).lineBetween((394 + sx) * U, 4.5 * U, (390 + sx) * U, 8.5 * U);
     else {
       g.beginPath();
-      g.arc(388.5 * U, 6.5 * U, 3 * U, -0.8, 0.8);
+      g.arc((388.5 + sx) * U, 6.5 * U, 3 * U, -0.8, 0.8);
       g.strokePath();
       g.beginPath();
-      g.arc(388.5 * U, 6.5 * U, 5 * U, -0.7, 0.7);
+      g.arc((388.5 + sx) * U, 6.5 * U, 5 * U, -0.7, 0.7);
       g.strokePath();
     }
+    // The II: pause. While paused it's a play triangle, the way back.
+    g.fillStyle(colour(P.dim), 1);
+    if (game.paused) g.fillTriangle(404.5 * U, 3.5 * U, 404.5 * U, 9.5 * U, 409.5 * U, 6.5 * U);
+    else g.fillRect(404 * U, 3.5 * U, 2 * U, 6 * U).fillRect(408 * U, 3.5 * U, 2 * U, 6 * U);
 
     this.drawHint(g, P, game);
     this.drawMenu(g, P, game);
@@ -214,7 +224,7 @@ export class HudScene extends Phaser.Scene {
         objects.push(label(this, cx, y(i) + bh / 2, it.text, 9 * U, P.ink, { zoom: U, align: 'center' }).setOrigin(0.5));
         objects.push(this.add.zone(cx, y(i) + bh / 2, bw, bh).setInteractive({ useHandCursor: true }).on('pointerdown', () => game.choose(i)));
       });
-      const hint = game.device === 'pad' ? 'STICK CHOOSES · A PICKS' : 'UP AND DOWN CHOOSE · ENTER PICKS';
+      const hint = MENU_HINTS[game.device];
       objects.push(label(this, cx, y(m.items.length) + 12 * U, hint, 7 * U, P.ink, { zoom: U, align: 'center', stroke: ink, strokeWidth: 2 * U }).setOrigin(0.5));
       this.panel = { menu: m, objects, device: game.device };
     }
