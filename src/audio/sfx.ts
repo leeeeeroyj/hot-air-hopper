@@ -82,6 +82,76 @@ export class Sfx {
     [74, 77, 81, 86, 89, 86, 93].forEach((m, i) => s.vibes(this.key(m), t + i * 0.11, 0.6, 0.07));
   }
 
+  /** Landing with the legs up: the wicker basket thuds and creaks. */
+  bump() {
+    const s = this.go('bump');
+    if (!s) return;
+    const t = s.now;
+    s.osc('sine', 170, t, 0.16, 0.35, s.sfx, 0.003, 70);
+    s.noise(t + 0.01, 0.14, 'bandpass', 900, 3, 0.12, s.sfx, 0.004, 600);
+  }
+
+  /** Something in the air knocks the balloon: a short thwack. */
+  knock() {
+    const s = this.go('knock');
+    if (!s) return;
+    const t = s.now;
+    s.noise(t, 0.08, 'bandpass', 1300, 1, 0.26, s.sfx, 0.002);
+    s.osc('square', 320, t, 0.09, 0.07, s.sfx, 0.002, 150);
+  }
+
+  /** Into the sea: a splash and droplets. */
+  splash() {
+    const s = this.go('splash');
+    if (!s) return;
+    const t = s.now;
+    s.noise(t, 0.55, 'lowpass', 2600, 0.7, 0.26, s.sfx, 0.004, 400);
+    for (let i = 0; i < 4; i++) s.osc('sine', 900 + Math.random() * 900, t + 0.12 + i * 0.07, 0.05, 0.04, s.sfx, 0.003, 1800);
+  }
+
+  /** A fare gives up waiting: a sigh in their voice. */
+  giveup(kind: FareKind) {
+    const s = this.go('giveup');
+    if (!s) return;
+    const t = s.now, p = KINDS[kind].pitch;
+    s.osc('triangle', p, t, 0.45, 0.06, s.sfx, 0.05, p * 0.62);
+    s.noise(t, 0.45, 'bandpass', 900, 2, 0.04, s.sfx, 0.1, 450);
+  }
+
+  /** A passenger parachutes home: a slide whistle falling. */
+  parachute() {
+    const s = this.go('parachute');
+    if (s) s.osc('sine', 1500, s.now + 0.1, 0.8, 0.05, s.sfx, 0.02, 480);
+  }
+
+  /** A baker's cake squashed: a soft splat. */
+  squash() {
+    const s = this.go('squash');
+    if (!s) return;
+    const t = s.now;
+    s.noise(t, 0.18, 'lowpass', 700, 1, 0.2, s.sfx, 0.003, 200);
+    s.osc('sine', 220, t, 0.16, 0.18, s.sfx, 0.003, 60);
+  }
+
+  /** A new balloon on roof 1: a quick rising run, in key. */
+  respawn() {
+    const s = this.go('respawn');
+    if (!s) return;
+    const t = s.now;
+    [62, 65, 69, 74].forEach((m, i) => s.vibes(this.key(m), t + i * 0.06, 0.35, 0.06));
+    s.osc('triangle', 300, t, 0.35, 0.04, s.sfx, 0.01, 900);
+  }
+
+  /** The festival's end: a long held chord, bells and a run up the vibes. */
+  festival() {
+    const s = this.go('festival');
+    if (!s) return;
+    const t = s.now;
+    [58, 62, 65, 69, 72].forEach((m) => s.rhodes(this.key(m), t, 3.2, 0.06, s.sfx));
+    [70, 74, 77, 81, 82, 86, 89, 93, 94].forEach((m, i) => s.vibes(this.key(m), t + i * 0.12, 0.9, 0.06));
+    for (let i = 0; i < 3; i++) s.bell(mtof(this.key(82 + i * 5)), t + 1.2 + i * 0.25, 1.6, 0.07, 3.5, 2);
+  }
+
   /** A market gull about to dive: two sharp, falling squawks. */
   squawk() {
     const s = this.go('squawk');

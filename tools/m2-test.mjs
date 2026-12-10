@@ -144,7 +144,7 @@ check('a firmer landing grades soft', (await last('land'))?.grade === 'SOFT', JS
 
 // Sound: every effect so far was asked for, and mute is kept across a reload.
 const counts = await evaluate(`${S}.sfx.counts`);
-const want = ['legs', 'fan', 'vent', 'land-feather', 'land-soft', 'scrape', 'pop', 'babble', 'paid', 'glug'];
+const want = ['legs', 'fan', 'vent', 'land-feather', 'land-soft', 'bump', 'knock', 'pop', 'babble', 'paid', 'glug'];
 check('each sound so far was played: ' + want.join(', '), want.every((k) => counts[k] > 0), JSON.stringify(counts));
 await evaluate(`(() => { const s = ${S}; s.dev.place(200, 120, { gear: false, gas: 10 }); s.dev.step(0.2); })()`);
 check('the low-gas beep sounds below 20', (await evaluate(`${S}.sfx.counts.lowGas ?? 0`)) > 0);

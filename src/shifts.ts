@@ -64,6 +64,7 @@ export interface Shift {
   seed: number;
   /** Height the pilot cruises at between pads, game px. */
   cruise: number;
+  /** The band plays its time of day's song `tr` semitones from that song's key, at `bpm`. */
   music: { tr: number; bpm: number };
   kinds: FareKind[];
   maxWait: number;
@@ -128,7 +129,7 @@ export const SHIFTS: Shift[] = [
     coins: [[150, 120], [262, 112], [50, 120]], patches: [[370, 72]],
   },
   {
-    n: 3, name: 'WASHING LINES', tod: 'morning', ground: 'quay', seed: 4711, cruise: 54, music: { tr: 4, bpm: 108 }, kinds: ['tourist', 'baker', 'tourist'], maxWait: 2,
+    n: 3, name: 'WASHING LINES', tod: 'morning', ground: 'quay', seed: 4711, cruise: 54, music: { tr: -2, bpm: 104 }, kinds: ['tourist', 'baker', 'tourist'], maxWait: 2,
     blocks: [
       { x: 14, y: 150, w: 56, h: 62, pad: 1, style: 'house' }, { x: 168, y: 118, w: 50, h: 94, pad: 2, style: 'house' },
       { x: 340, y: 104, w: 62, h: 108, pad: 3, style: 'house' }, { x: 262, y: 186, w: 44, h: 26, pad: 0, style: 'kiosk' },
@@ -140,7 +141,7 @@ export const SHIFTS: Shift[] = [
     coins: [[110, 104], [280, 106], [40, 112]], patches: [[200, 76]],
   },
   {
-    n: 4, name: 'FERRY SLIP', tod: 'morning', ground: 'water', seed: 808, cruise: 50, music: { tr: 7, bpm: 110 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
+    n: 4, name: 'FERRY SLIP', tod: 'morning', ground: 'water', seed: 808, cruise: 50, music: { tr: 3, bpm: 108 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
     blocks: [
       { x: 0, y: 198, w: 236, h: 30, style: 'pier' }, { x: 16, y: 160, w: 54, h: 38, pad: 1, style: 'house' },
       { x: 84, y: 172, w: 40, h: 26, pad: 0, style: 'kiosk' }, { x: 140, y: 116, w: 50, h: 82, pad: 2, style: 'house' },
@@ -153,7 +154,7 @@ export const SHIFTS: Shift[] = [
     coins: [[110, 124], [330, 96], [40, 112]], patches: [[262, 144]],
   },
   {
-    n: 5, name: 'LIGHTHOUSE POINT', tod: 'afternoon', ground: 'beach', seed: 994, cruise: 48, music: { tr: 5, bpm: 116 }, kinds: ['tourist', 'courier', 'tourist'], maxWait: 2,
+    n: 5, name: 'LIGHTHOUSE POINT', tod: 'afternoon', ground: 'beach', seed: 994, cruise: 48, music: { tr: 0, bpm: 116 }, kinds: ['tourist', 'courier', 'tourist'], maxWait: 2,
     blocks: [
       { x: 18, y: 168, w: 54, h: 44, pad: 1, style: 'house' }, { x: 176, y: 124, w: 50, h: 88, pad: 2, style: 'house' },
       { x: 340, y: 146, w: 62, h: 66, pad: 3, style: 'house' }, { x: 112, y: 80, w: 20, h: 132, style: 'lighthouse' },
@@ -164,7 +165,7 @@ export const SHIFTS: Shift[] = [
     coins: [[150, 70], [258, 158], [384, 112]], patches: [[62, 120]],
   },
   {
-    n: 6, name: 'SANDCASTLE BEACH', tod: 'afternoon', ground: 'beach', seed: 6262, cruise: 50, music: { tr: 3, bpm: 114 }, kinds: ['tourist', 'baker', 'courier'], maxWait: 2,
+    n: 6, name: 'SANDCASTLE BEACH', tod: 'afternoon', ground: 'beach', seed: 6262, cruise: 50, music: { tr: -2, bpm: 112 }, kinds: ['tourist', 'baker', 'courier'], maxWait: 2,
     blocks: [
       { x: 18, y: 150, w: 54, h: 62, pad: 1, style: 'house' }, { x: 200, y: 120, w: 48, h: 92, pad: 2, style: 'house' },
       { x: 330, y: 192, w: 50, h: 20, pad: 3, style: 'house' },
@@ -179,7 +180,7 @@ export const SHIFTS: Shift[] = [
     coins: [[300, 160], [168, 150], [60, 112]], patches: [[236, 80]],
   },
   {
-    n: 7, name: 'WINDMILL HILL', tod: 'afternoon', ground: 'quay', seed: 7007, cruise: 52, music: { tr: 0, bpm: 112 }, kinds: ['courier', 'tourist', 'baker'], maxWait: 2,
+    n: 7, name: 'WINDMILL HILL', tod: 'afternoon', ground: 'quay', seed: 7007, cruise: 52, music: { tr: 2, bpm: 116 }, kinds: ['courier', 'tourist', 'baker'], maxWait: 2,
     blocks: [
       { x: 16, y: 164, w: 56, h: 48, pad: 1, style: 'house' }, { x: 100, y: 112, w: 46, h: 100, pad: 2, style: 'house' },
       { x: 192, y: 122, w: 30, h: 90, style: 'windmill' }, { x: 300, y: 128, w: 56, h: 84, pad: 3, style: 'house' },
@@ -193,7 +194,7 @@ export const SHIFTS: Shift[] = [
     coins: [[207, 60], [160, 150], [256, 150]], patches: [[330, 90]],
   },
   {
-    n: 8, name: 'AIR SHOW', tod: 'afternoon', ground: 'beach', seed: 8118, cruise: 52, music: { tr: 7, bpm: AIR_BPM }, kinds: ['tourist', 'courier', 'courier'], maxWait: 2,
+    n: 8, name: 'AIR SHOW', tod: 'afternoon', ground: 'beach', seed: 8118, cruise: 52, music: { tr: 0, bpm: AIR_BPM }, kinds: ['tourist', 'courier', 'courier'], maxWait: 2,
     blocks: [
       { x: 16, y: 168, w: 54, h: 44, pad: 1, style: 'house' }, { x: 150, y: 140, w: 48, h: 72, pad: 2, style: 'house' },
       { x: 252, y: 186, w: 44, h: 26, pad: 0, style: 'kiosk' }, { x: 340, y: 120, w: 62, h: 92, pad: 3, style: 'house' },
@@ -207,7 +208,7 @@ export const SHIFTS: Shift[] = [
     coins: [[112, 80], [276, 76], [222, 108]], patches: [[60, 120]],
   },
   {
-    n: 9, name: 'PROMENADE', tod: 'evening', ground: 'quay', seed: 9090, cruise: 48, music: { tr: -5, bpm: 92 }, kinds: ['tourist', 'baker', 'baker'], maxWait: 2,
+    n: 9, name: 'PROMENADE', tod: 'evening', ground: 'quay', seed: 9090, cruise: 48, music: { tr: 0, bpm: 92 }, kinds: ['tourist', 'baker', 'baker'], maxWait: 2,
     blocks: [
       { x: 16, y: 166, w: 56, h: 46, pad: 1, style: 'house' }, { x: 104, y: 100, w: 14, h: 112, style: 'beacon' },
       { x: 160, y: 124, w: 52, h: 88, pad: 2, style: 'house' }, { x: 250, y: 186, w: 44, h: 26, pad: 0, style: 'kiosk' },
@@ -218,7 +219,7 @@ export const SHIFTS: Shift[] = [
     coins: [[140, 80], [300, 120], [380, 100]], patches: [[220, 60]],
   },
   {
-    n: 10, name: 'BIG WHEEL', tod: 'evening', ground: 'water', seed: 1010, cruise: 46, music: { tr: 0, bpm: 94 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
+    n: 10, name: 'BIG WHEEL', tod: 'evening', ground: 'water', seed: 1010, cruise: 46, music: { tr: 2, bpm: 94 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
     blocks: [
       { x: 0, y: 198, w: 416, h: 30, style: 'pier' }, { x: 16, y: 168, w: 54, h: 30, pad: 1, style: 'house' },
       { x: 86, y: 172, w: 40, h: 26, pad: 0, style: 'kiosk' },
@@ -231,7 +232,7 @@ export const SHIFTS: Shift[] = [
     coins: [[222, 110], [140, 120], [330, 140]], patches: [[50, 110]],
   },
   {
-    n: 11, name: 'FIREWORK PIER', tod: 'evening', ground: 'water', seed: 1971, cruise: 44, music: { tr: -2, bpm: 96 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
+    n: 11, name: 'FIREWORK PIER', tod: 'evening', ground: 'water', seed: 1971, cruise: 44, music: { tr: 0, bpm: 96 }, kinds: ['tourist', 'courier', 'baker'], maxWait: 2,
     blocks: [
       { x: 0, y: 198, w: 416, h: 30, style: 'pier' }, { x: 20, y: 170, w: 50, h: 28, pad: 1, style: 'house' },
       { x: 176, y: 120, w: 48, h: 78, pad: 2, style: 'house' }, { x: 344, y: 150, w: 56, h: 48, pad: 3, style: 'house' },

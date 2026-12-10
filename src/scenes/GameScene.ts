@@ -236,10 +236,7 @@ export class GameScene extends Phaser.Scene {
     const pick = (kind: Pickup['kind'], [x, y]: [number, number]): Pickup => ({ kind, x, y, img: this.add.image(x, y, kind).setDepth(DEPTH.sprites) });
     this.pickups = [...shift.coins.map((c) => pick('coin', c)), ...shift.patches.map((c) => pick('patch', c))];
     this.riderBubble = new Bubble(this);
-    if (this.music) {
-      this.music.tr = shift.music.tr;
-      this.music.bpm = shift.music.bpm;
-    }
+    this.music?.set(shift.tod, shift.music.tr, shift.music.bpm);
     this.showBanner(`SHIFT ${shift.n} · ${shift.name}`, this.palette.label, 2.4);
     this.hintT = 7;
   }
@@ -340,6 +337,9 @@ export class GameScene extends Phaser.Scene {
     this.gateOpen = false;
     const coins = this.wallet.coins, hi = saveHi(coins);
     this.note('game-over', { coins, hi });
+    // The band stops for the stinger.
+    this.music?.stop();
+    this.synth?.burner(false, 0, false);
     this.sfx.over();
     const sub = `COINS ${four(coins)} · ${hi ? 'NEW HIGH SCORE!' : `HI ${four(loadHi())}`}`;
     this.pending = {
@@ -354,6 +354,8 @@ export class GameScene extends Phaser.Scene {
     this.fares.closeShift();
     const coins = this.wallet.coins, hi = saveHi(coins);
     this.note('festival-over', { coins, hi });
+    this.music?.stop();
+    this.sfx.festival();
     const sub = `COINS ${four(coins)} · ${hi ? 'NEW HIGH SCORE!' : `HI ${four(loadHi())}`}`;
     this.pending = {
       t: this.finaleT > 0 ? 2.2 : 0.4, hi,
@@ -437,6 +439,8 @@ export class GameScene extends Phaser.Scene {
     if (!b.alive && !this.through && this.mode === 'play' && (this.respawnT -= dt) <= 0) {
       this.spawnBalloon(false);
       this.note('respawn');
+      this.sfx.respawn();
+      this.fx.ring(this.balloon.x, this.balloon.y, 16, [0xffffff, colour(P.glow)], 22, 0.45);
     }
     if (b.alive && !b.landed && b.gas < GAS.low && (this.lowGasT -= dt) <= 0) {
       this.lowGasT = 1.6;
@@ -648,7 +652,12 @@ export class GameScene extends Phaser.Scene {
     } else if (e.type === 'hurt') {
       this.note('hurt', { reason: e.reason, patches: b.patches });
       if (e.reason === 'HARD!') this.sfx.land('HARD');
-      this.sfx.scrape();
+      if (e.reason === 'BASKET BUMP') this.sfx.bump();
+      else if (e.reason === 'OUCH!') this.sfx.knock();
+      else if (e.reason === 'SPLASH!') {
+        this.sfx.splash();
+        fx.burst(b.x, b.y + 10, 14, [0xffffff, colour(P.seaHi)], 40, 0.6);
+      } else this.sfx.scrape();
       fx.burst(e.x, e.y, 5, [0xffffff, 0xffd27a], 40, 0.3);
       fx.float(b.x, b.y - WORDS, e.reason, P.ink);
       fx.kick(2);
@@ -659,7 +668,10 @@ export class GameScene extends Phaser.Scene {
       this.note('pop');
       this.sfx.pop();
       fx.burst(e.x, e.y - 2, 34, [colour(P.awA), 0xe2574a, colour(P.glow), 0xffffff], 70, 1.1);
+      fx.burst(e.x, e.y - 2, 18, [0xffffff], 50, 0.5, true);
       fx.kick(5);
+      fx.rollBy(0.035);
+      if (!this.still) this.flash = Math.max(this.flash, 0.8);
       this.respawnT = HULL.respawn;
       this.wallet.streak = 0;
       this.lives--;
@@ -712,11 +724,14 @@ export class GameScene extends Phaser.Scene {
       this.fx.float(e.x, e.y - WORDS - 9, `+${e.pay}${e.streak > 1 ? `  ×${e.streak}` : ''}`, P.accent);
       this.sfx.babble(f.kind, 2, false);
       this.sfx.paid();
-    } else if (e.type === 'squash') this.fx.float(this.balloon.x, this.balloon.y - WORDS - 9, 'SQUASHED!', P.ink);
-    else if (e.type === 'parachute') {
+    } else if (e.type === 'squash') {
+      this.fx.float(this.balloon.x, this.balloon.y - WORDS - 9, 'SQUASHED!', P.ink);
+      this.sfx.squash();
+    } else if (e.type === 'parachute') {
       const home = this.pads.get(f.pad)!;
       this.fx.float(home.cx, home.y - 24, 'parachuted home', P.ink);
-    }
+      this.sfx.parachute();
+    } else if (e.type === 'giveup') this.sfx.giveup(f.kind);
   }
 
   private onHazard(e: HazardEvent) {
@@ -743,7 +758,7 @@ export class GameScene extends Phaser.Scene {
   private draw(dt: number) {
     const b = this.balloon, t = this.clock, P = this.palette;
     const cam = this.cameras.main, s = this.fx.shake;
-    cam.centerOn(WIDTH / 2 + s.x, HEIGHT / 2 + s.y);
+    cam.centerOn(WIDTH / 2 + s.x, HEIGHT / 2 + s.y).setRotation(this.fx.roll);
     this.backdrop?.layout(this.shiftT);
     this.backdrop?.update(this.still || this.frozen ? 0 : dt, this.still ? 0 : t, this.gateT);
     const blink = b.safe > 0 && Math.floor(t * 14) % 2 === 0;

@@ -33,7 +33,7 @@ Hot Air Hopper is an original arcade game inspired by the mechanics of *Space Ta
 - **Things in the air.** Kites sway on their strings and gulls work the rooftops. A biplane or a V of geese crosses on its lane after an arrow blinks at the edge it will come from; fireworks fizz on the pier with a dotted line up their path before they launch and burst. Lucky coins and sewing kits float over the town for the taking.
 - **Patches and gas.** A scrape, a hard landing or a knock from anything in the air costs one of three patches, and a sewing kit mends one; with none left, the next knock pops the balloon. Your fare parachutes home, and a new balloon waits on roof 1 if you have one left. The burner uses gas: land on the gas stand to fill up, at a coin for every 5 gas (free up to a third of a tank if you're broke). An empty tank still lifts, weakly.
 - **A harbour town on festival day.** One fixed screen per shift, painted in code: the sky, the sea, two rows of houses, the quay, the beach and the pier, with drifting clouds and festival balloons, glittering sea and bunting in the breeze.
-- **A lounge band on the basket radio.** Rhodes, walking bass, brushed drums and vibes, all played live in the browser. The drums hush on a final approach and a shaker comes in when a tip runs low. Every action has its sound, and the passengers babble.
+- **A lounge band on the basket radio.** Rhodes, bass, brushed drums and vibes, all played live in the browser: an easy bossa in the morning, an up-tempo swing in the afternoon and a slow ballad in the evening. The band follows your flying: the drums hush on a final approach, a shaker comes in when a tip runs low, and the vibes take the tune while you're on a streak. Every action has its sound, and the passengers babble.
 - **Read by shape, not colour.** Roofs carry big numbered signs, and passengers ask for a roof by the same number in a ring, or an arrow for up. Couriers wear a double chevron and bakers a wave. Patches are filled or hollow diamonds, the gas gauge blinks with a ! when low, the chevrons count your speed, and every warning is an arrow, a ! or a dotted line, with a sound.
 
 ## How to play
@@ -62,7 +62,7 @@ Press START on the title and you start Harbour Wall, shift 1, on a festival morn
 | 11. Firework Pier | Rockets fizz, then shoot straight up. Geese cross overhead. |
 | 12. Grand Finale | Fireworks, geese, a biplane and a kite all at once, and the last gap opens into the fireworks. |
 
-If your system asks for reduced motion, the screen doesn't shake, there are fewer sparks, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
+If your system asks for reduced motion, the screen doesn't shake or roll, nothing flashes, there are fewer sparks, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
 
 ## Controls
 
@@ -125,6 +125,7 @@ tools/*-test.mjs     headless Chrome checks
 ## Credits
 
 - **Sprites:** from the CC0 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) collection of AI-generated pixel art, found with [Pixel Search](https://huggingface.co/spaces/cfahlgren1/pixel-search).
+- **Music and sound:** composed in code for the game, and played live in the browser.
 - **Fonts:** [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) by the Mochiypop Project Authors and [Fredoka](https://fonts.google.com/specimen/Fredoka) by the Fredoka Project Authors (both SIL Open Font License; the game ships Latin subsets).
 - **Engine:** [Phaser](https://phaser.io/).
 - **Inspiration:** *Space Taxi* by John F. Kutcher (Muse Software). Hot Air Hopper is an original game and isn't affiliated with or endorsed by the original's rights holders.
