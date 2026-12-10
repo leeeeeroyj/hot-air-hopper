@@ -25,15 +25,19 @@ Hot Air Hopper is an original arcade game inspired by the mechanics of *Space Ta
 - **A balloon, not a rocket.** The burner heats the envelope, so the balloon answers it a moment late: you fire early to stop a fall, and ease off early to stop a climb. Two little fans push you sideways and a vent lets air out.
 - **Landing legs that trim the fans.** Lower the legs to land; with them down the fans only nudge you, so line up first. Come down with them up and you bump the basket.
 - **Graded landings.** Chevrons beside the basket count your falling speed. A feather landing pays the tip half again; a soft one pays it all; a bump pays three quarters; a hard landing bounces you off and costs a patch.
-- **Fares on the roofs.** A tourist appears on a numbered roof and hails you. Land on their roof and they walk to the basket and ask for another roof by number. Their tip drains while they ride, so fly straight there. Keep someone waiting too long and they give up; whizz past them and they duck and fine you 2 coins.
-- **Patches and gas.** A scrape, a hard landing or a knock from a kite or a gull costs one of three patches; with none left, the next one pops the balloon. Your fare parachutes home, and a new balloon waits on roof 1. The burner uses gas: land on the gas stand to fill up, at a coin for every 5 gas (free up to a third of a tank if you're broke). An empty tank still lifts, weakly.
+- **Fares on the roofs.** A passenger appears on a numbered roof and hails you. Land on their roof and they walk to the basket and ask for another roof by number. Their tip drains while they ride, so fly straight there. Keep someone waiting too long and they give up; whizz past them and they duck and fine you 2 coins.
+- **Three kinds of passenger.** Tourists are easy-going. Couriers tip big, but their tip drains three times as fast. Bakers carry a cake: a feather landing doubles their tip, and a bump or a scrape on the way squashes it to nothing.
+- **Streaks.** Clean deliveries in a row multiply the tip: ×2 from the second, ×3 from the fourth, ×4 from the sixth. A bump, a scrape or a knock ends the streak.
+- **Up, please.** After six fares, one last passenger asks to go up. The clouds part above the town: fly them through the gap to clear the shift, with a bonus for the gas you have left.
+- **Things in the air.** Kites sway on their strings and gulls work the rooftops. A biplane or a V of geese crosses on its lane after an arrow blinks at the edge it will come from; fireworks fizz on the pier with a dotted line up their path before they launch and burst. Lucky coins and sewing kits float over the town for the taking.
+- **Patches and gas.** A scrape, a hard landing or a knock from anything in the air costs one of three patches, and a sewing kit mends one; with none left, the next knock pops the balloon. Your fare parachutes home, and a new balloon waits on roof 1. The burner uses gas: land on the gas stand to fill up, at a coin for every 5 gas (free up to a third of a tank if you're broke). An empty tank still lifts, weakly.
 - **A harbour town on festival day.** One fixed screen per shift, painted in code: the sky, the sea, two rows of houses, the quay, the beach and the pier, with drifting clouds and festival balloons, glittering sea and bunting in the breeze.
 - **A lounge band on the basket radio.** Rhodes, walking bass, brushed drums and vibes, all played live in the browser. The drums hush on a final approach and a shaker comes in when a tip runs low. Every action has its sound, and the passengers babble.
-- **Read by shape, not colour.** Roofs carry big numbered signs, and passengers ask for a roof by the same number in a ring. Patches are filled or hollow diamonds, the gas gauge blinks with a ! when low, and the chevrons count your speed.
+- **Read by shape, not colour.** Roofs carry big numbered signs, and passengers ask for a roof by the same number in a ring, or an arrow for up. Couriers wear a double chevron and bakers a wave. Patches are filled or hollow diamonds, the gas gauge blinks with a ! when low, the chevrons count your speed, and every warning is an arrow, a ! or a dotted line, with a sound.
 
 ## How to play
 
-Press START on the title and you start Harbour Wall, shift 1, on a festival morning, with your balloon parked on roof 1. Pick fares up and land them on the roof they ask for. The bar along the top shows your coins, the fare you're carrying (their roof and their draining tip) or who's hailing, your gas and your patches. For now a shift carries on until you leave it: the clock, the other passengers, more hazards and more shifts arrive in later milestones. Esc (or Back on a controller) returns to the title.
+Press START on the title and you start Harbour Wall, shift 1, on a festival morning, with your balloon parked on roof 1. Pick fares up and land them on the roof they ask for. The bar along the top shows your coins, the fare you're carrying (their roof and their draining tip) or who's hailing, your gas and your patches. Clear a shift through the cloud gap and the next one starts, keeping your coins. Three shifts are in so far (Harbour Wall in the morning, Lighthouse Point in the afternoon, Firework Pier in the evening), and they loop; the town clock, your three balloons and the other nine shifts arrive in the next milestone. Esc (or Back on a controller) returns to the title.
 
 If your system asks for reduced motion, the screen doesn't shake, there are fewer sparks, the bunting doesn't sway, the sun's rays are left out and the title's balloon stays put.
 
@@ -73,7 +77,7 @@ src/
   shifts.ts          each shift's houses, pads, bunting and the rest
   balloon.ts         the flight model: heat lag, legs, collisions, landings, patches
   fares.ts           passengers: hailing, boarding, riding, paying
-  hazards.ts         kites and gulls
+  hazards.ts         kites, gulls, biplanes, geese and fireworks, with their warnings
   controls.ts        keyboard and controller input
   effects.ts         sparks, flame, puffs, rising words and shake
   bubble.ts          speech bubbles

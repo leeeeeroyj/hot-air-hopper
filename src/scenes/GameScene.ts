@@ -7,11 +7,11 @@ import { Backdrop, DEPTH } from '../backdrop';
 import { knock, newBalloon, stepBalloon, toggleLegs, refuel, type Balloon, type FlightEvent, type Thrust } from '../balloon';
 import { BalloonView } from '../balloonView';
 import { Bubble } from '../bubble';
-import { FLIGHT, GAS, HEIGHT, HULL, KINDS, LANDING, RENDER_SCALE, TEXT, WIDTH } from '../config';
+import { BAR, FLIGHT, GAS, GATE, GEESE, HEIGHT, HULL, KINDS, LANDING, PICKUPS, RENDER_SCALE, ROCKET, SHIFT_END, TEXT, WIDTH, type FareKind } from '../config';
 import { Controls, type Device } from '../controls';
 import { colour, Effects } from '../effects';
-import { Fares, type FareEvent, type Wallet } from '../fares';
-import { hitBy, makeHazards, moveHazards, type Flyer } from '../hazards';
+import { Fares, streakMul, type Dest, type FareEvent, type Wallet } from '../fares';
+import { hitBy, makeHazards, moveHazards, type Flyer, type HazardEvent } from '../hazards';
 import type { Palette } from '../palettes';
 import { SHIFTS, solidsOf, type Pad, type Shift, type Solid } from '../shifts';
 import { label } from '../text';
@@ -22,10 +22,33 @@ export interface Input extends Thrust {
   legs: boolean;
 }
 
+interface Pickup {
+  kind: 'coin' | 'patch';
+  x: number;
+  y: number;
+  img: Phaser.GameObjects.Image;
+}
+
 const IDLE: Input = { up: false, down: false, left: false, right: false, legs: false };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Words over the balloon rise from this far above it: clear of the passenger's bubble. */
 const WORDS = 30;
+const INK = 0x120d24;
+
+/**
+ * Draws a fare kind's badge with its top left at (x, y): a double chevron for a courier, a wave for a baker. White on
+ * a dark plate, so it reads by shape.
+ */
+export function drawBadge(g: Phaser.GameObjects.Graphics, kind: FareKind, x: number, y: number) {
+  const badge = KINDS[kind].badge;
+  if (!badge) return;
+  x = Math.round(x);
+  y = Math.round(y);
+  g.fillStyle(INK, 1).fillRect(x - 1, y - 1, 7, 5);
+  g.fillStyle(0xffffff, 1);
+  if (badge === 'fast') for (const ox of [0, 3]) g.fillRect(x + ox, y, 1, 1).fillRect(x + ox + 1, y + 1, 1, 1).fillRect(x + ox, y + 2, 1, 1);
+  else g.fillRect(x, y + 1, 1, 1).fillRect(x + 1, y, 2, 1).fillRect(x + 3, y + 1, 1, 1).fillRect(x + 4, y, 1, 1);
+}
 
 /** One shift on one fixed screen: fly the balloon, pick fares up from the roofs and land them on theirs. */
 export class GameScene extends Phaser.Scene {
@@ -33,12 +56,18 @@ export class GameScene extends Phaser.Scene {
   shift!: Shift;
   palette!: Palette;
   balloon!: Balloon;
-  readonly wallet: Wallet = { coins: 0 };
+  readonly wallet: Wallet = { coins: 0, streak: 0 };
   fares!: Fares;
   hazards: Flyer[] = [];
+  pickups: Pickup[] = [];
   solids: Solid[] = [];
   pads = new Map<number, Pad>();
   device: Device = 'keys';
+  /** The cloud gap is open for the last fare, and how far its puffs have parted (0 to 1). */
+  gateOpen = false;
+  gateT = 0;
+  /** Counting down to the next shift after SHIFT CLEAR, s; 0 while the shift runs. */
+  endT = 0;
   /** The controls hint shows for this long, s. */
   hintT = 0;
   /** Scene time, s (also the clock tests read). */
@@ -55,9 +84,11 @@ export class GameScene extends Phaser.Scene {
   private view: BalloonView | null = null;
   private fx!: Effects;
   private marks!: Phaser.GameObjects.Graphics;
-  private strings!: Phaser.GameObjects.Graphics;
+  private rig!: Phaser.GameObjects.Graphics;
+  private flashRect!: Phaser.GameObjects.Rectangle;
   private props: Phaser.GameObjects.GameObject[] = [];
-  private flyers: Phaser.GameObjects.Image[] = [];
+  /** Each hazard's sprites: one, or three for the geese. */
+  private flyers: Phaser.GameObjects.Image[][] = [];
   private riders = new Map<number, Phaser.GameObjects.Image>();
   private bubbles = new Map<number, Bubble>();
   private riderBubble: Bubble | null = null;
@@ -65,6 +96,10 @@ export class GameScene extends Phaser.Scene {
   private bannerT = 0;
   private respawnT = 0;
   private flashT = 0;
+  /** A firework's flash over the whole screen, 0 to 1. */
+  private flash = 0;
+  /** Through the clouds: the balloon has left the screen. */
+  private through = false;
   private fanT = 0;
   private ventT = 0;
   private glugT = 0;
@@ -87,6 +122,7 @@ export class GameScene extends Phaser.Scene {
     this.clock = 0;
     this.still = reducedMotion();
     this.wallet.coins = 0;
+    this.wallet.streak = 0;
     this.log.length = 0;
     fitCamera(this, RENDER_SCALE);
     this.synth = Synth.of(this);
@@ -95,7 +131,8 @@ export class GameScene extends Phaser.Scene {
     this.controls = ATTRACT ? null : new Controls(this);
     this.fx = new Effects(this, this.still);
     this.marks = this.add.graphics().setDepth(DEPTH.sprites + 4);
-    this.strings = this.add.graphics().setDepth(DEPTH.sprites - 1);
+    this.rig = this.add.graphics().setDepth(DEPTH.sprites - 1);
+    this.flashRect = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0xffe8c0, 0).setOrigin(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.light);
     this.loadShift(this.shiftIndex);
     this.music?.start();
     this.scene.launch('hud');
@@ -109,7 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.fadeIn(250);
   }
 
-  /** Sets up shift `i` (an index into SHIFTS) with the balloon on roof 1 and a full tank. */
+  /** Sets up shift `i` (an index into SHIFTS) with the balloon on roof 1 and a full tank. Coins and streak carry on. */
   loadShift(i: number) {
     this.clear();
     this.shiftIndex = (i + SHIFTS.length) % SHIFTS.length;
@@ -120,26 +157,38 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(this.palette.sky[0]);
     this.pads = backdrop.pads;
     this.solids = solidsOf(shift);
+    this.gateOpen = false;
+    this.gateT = 0;
+    this.endT = 0;
+    this.through = false;
+    this.flash = 0;
     const gas = this.pads.get(0)!;
     this.props.push(this.add.image(gas.x1 - 7, gas.y - 8, 'gas').setDepth(DEPTH.sprites));
     this.view = new BalloonView(this);
     this.spawnBalloon(true);
-    // Tourists only until milestone 3 brings the couriers and bakers.
-    this.fares = new Fares(this.pads, ['tourist'], shift.maxWait);
+    this.fares = new Fares(this.pads, shift.kinds, shift.maxWait);
     this.hazards = makeHazards(shift.hazards);
-    this.flyers = this.hazards.map((h) => this.add.image(h.x, h.y, h.type).setDepth(DEPTH.sprites));
+    this.flyers = this.hazards.map((h) => (h.type === 'geese' ? GEESE : [[0, 0]]).map(() => this.add.image(h.x, h.y, h.type === 'geese' ? 'goose' : h.type).setDepth(DEPTH.sprites)));
+    const pick = (kind: Pickup['kind'], [x, y]: [number, number]): Pickup => ({ kind, x, y, img: this.add.image(x, y, kind).setDepth(DEPTH.sprites) });
+    this.pickups = [...shift.coins.map((c) => pick('coin', c)), ...shift.patches.map((c) => pick('patch', c))];
     this.riderBubble = new Bubble(this);
     if (this.music) {
       this.music.tr = shift.music.tr;
       this.music.bpm = shift.music.bpm;
     }
+    this.showBanner(`SHIFT ${shift.n} · ${shift.name}`, this.palette.label, 2.4);
+    this.hintT = 7;
+  }
+
+  /** Big words in the sky, behind the sprites, fading after `t` s. */
+  private showBanner(text: string, sub: string, t: number) {
+    for (const x of this.banner) x.destroy();
     const ink = this.palette.plateInk;
     this.banner = [
-      label(this, WIDTH / 2, 92, `SHIFT ${shift.n} · ${shift.name}`, 22, this.palette.accent, { title: true, align: 'center', stroke: ink, strokeWidth: 3 }),
-      label(this, WIDTH / 2, 112, this.palette.label, 10, TEXT.ink, { align: 'center', stroke: ink, strokeWidth: 3 }),
-    ].map((t) => t.setOrigin(0.5).setDepth(DEPTH.banner));
-    this.bannerT = 2.4;
-    this.hintT = 7;
+      label(this, WIDTH / 2, 92, text, 22, this.palette.accent, { title: true, align: 'center', stroke: ink, strokeWidth: 3 }),
+      label(this, WIDTH / 2, 112, sub, 10, TEXT.ink, { align: 'center', stroke: ink, strokeWidth: 3 }),
+    ].map((x) => x.setOrigin(0.5).setDepth(DEPTH.banner));
+    this.bannerT = t;
   }
 
   /** A balloon on roof 1, legs down. A fresh shift gets a full tank; a respawn keeps at least `GAS.respawnMin`. */
@@ -174,13 +223,15 @@ export class GameScene extends Phaser.Scene {
     this.clock += dt;
     this.hintT = Math.max(0, this.hintT - dt);
     this.flashT = Math.max(0, this.flashT - dt);
+    this.flash = Math.max(0, this.flash - dt * 3);
+    this.gateT = Math.max(0, Math.min(1, this.gateT + (this.gateOpen ? dt : -dt) * 1.4));
     if (input.legs && b.alive) {
       toggleLegs(b);
       this.sfx.legs(b.gear);
       this.note('legs', { down: b.gear });
     }
     const n = FLIGHT.substeps;
-    for (let i = 0; i < n && b.alive; i++) for (const e of stepBalloon(b, input, dt / n, this.solids)) this.onFlight(e);
+    for (let i = 0; i < n && b.alive; i++) for (const e of stepBalloon(b, input, dt / n, this.solids, this.gateOpen)) this.onFlight(e);
 
     // Parked on the gas stand: fill up.
     if (b.alive && b.landed && b.on?.pad === 0) {
@@ -192,7 +243,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     for (const e of this.fares.update(dt, b, this.wallet)) this.onFare(e);
-    moveHazards(this.hazards, dt);
+    for (const e of moveHazards(this.hazards, dt)) this.onHazard(e);
     if (b.alive && b.safe <= 0) {
       const hit = hitBy(this.hazards, b);
       if (hit) {
@@ -200,13 +251,38 @@ export class GameScene extends Phaser.Scene {
         if (e) this.onFlight(e);
       }
     }
-    if (!b.alive && (this.respawnT -= dt) <= 0) {
+    // Pickups: a lucky coin, or a sewing kit that mends a patch.
+    if (b.alive) {
+      for (const p of [...this.pickups]) {
+        if (Math.hypot(p.x - b.x, p.y - b.y) >= PICKUPS.radius) continue;
+        this.pickups.splice(this.pickups.indexOf(p), 1);
+        p.img.destroy();
+        if (p.kind === 'coin') {
+          this.wallet.coins += PICKUPS.coin;
+          this.fx.float(p.x, p.y - 8, `+${PICKUPS.coin}`, P.accent);
+          this.sfx.coin();
+        } else {
+          b.patches = Math.min(HULL.patches, b.patches + 1);
+          this.fx.float(p.x, p.y - 8, 'PATCHED', P.ink);
+          this.sfx.mend();
+        }
+        this.fx.burst(p.x, p.y, 10, [0xffffff, colour(P.glow)], 35, 0.5);
+        this.note(`pickup-${p.kind}`);
+      }
+    }
+    if (!b.alive && !this.through && (this.respawnT -= dt) <= 0) {
       this.spawnBalloon(false);
       this.note('respawn');
     }
     if (b.alive && !b.landed && b.gas < GAS.low && (this.lowGasT -= dt) <= 0) {
       this.lowGasT = 1.6;
       this.sfx.lowGas();
+    }
+    if (this.endT > 0 && (this.endT -= dt) <= 0) {
+      this.endT = 0;
+      this.loadShift(this.shiftIndex + 1);
+      this.note('next-shift', { shift: this.shift.n });
+      return;
     }
 
     // The burner's flame, the fans' puffs and the vent's.
@@ -232,8 +308,16 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
+    // Hazards' own trails: a biplane's exhaust, a firework's sparks.
+    for (const h of this.hazards) {
+      if (h.type === 'plane' && h.state === 'fly' && Math.random() < 0.5) this.fx.part(h.x - h.dir * 9, h.y + rand(-1, 1), -h.dir * 10, rand(-3, 3), 0.6, 0xffffff);
+      if (h.type === 'rocket') {
+        if (h.state === 'warn' && Math.random() < 0.6) this.fx.part(h.x + rand(-2, 2), h.def.base - 4, rand(-20, 20), rand(-30, -5), 0.3, Math.random() < 0.5 ? 0xffffff : 0xffd27a, 1, 40);
+        if (h.state === 'fly') this.fx.part(h.x, h.y + 7, rand(-5, 5), rand(10, 30), 0.4, Math.random() < 0.5 ? 0xffd27a : 0xff7a3d);
+      }
+    }
     this.fx.update(dt);
-    this.music?.follow({ approach: this.approaching(), lowTip: this.lowTip(), streak: false });
+    this.music?.follow({ approach: this.approaching(), lowTip: this.lowTip(), streak: streakMul(this.wallet.streak) > 1 });
     this.synth?.burner(b.alive && b.burning, b.heat, b.gas <= 0);
   }
 
@@ -274,34 +358,80 @@ export class GameScene extends Phaser.Scene {
       fx.float(b.x, b.y - WORDS, e.reason, P.ink);
       fx.kick(2);
       if (!this.still) this.flashT = 0.2;
-      this.fares.shaken();
+      this.wallet.streak = 0;
+      for (const f of this.fares.shaken()) this.onFare(f);
     } else if (e.type === 'pop') {
       this.note('pop');
       this.sfx.pop();
       fx.burst(e.x, e.y - 2, 34, [colour(P.awA), 0xe2574a, colour(P.glow), 0xffffff], 70, 1.1);
       fx.kick(5);
       this.respawnT = HULL.respawn;
+      this.wallet.streak = 0;
+      const up = this.fares.carry?.dest === 'UP';
       for (const f of this.fares.popped()) this.onFare(f);
-    } else if (e.type === 'liftoff') this.note('liftoff');
+      // The last fare is back on their roof, so the clouds close until they're aboard again.
+      if (up) this.gateOpen = false;
+    } else if (e.type === 'gate') this.shiftClear();
+    else if (e.type === 'liftoff') this.note('liftoff');
+  }
+
+  /** Up through the gap: the shift is done. The last fare pays, and the gas left is a bonus. */
+  private shiftClear() {
+    const b = this.balloon, P = this.palette;
+    b.alive = false;
+    this.through = true;
+    const pay = this.fares.wentUp(this.wallet) + Math.round(b.gas / 2);
+    this.wallet.coins += pay;
+    this.note('shift-clear', { pay });
+    this.showBanner('SHIFT CLEAR', `+${pay}`, SHIFT_END);
+    this.endT = SHIFT_END;
+    this.sfx.clear();
+    this.fx.burst(b.x, 16, 26, [0xffffff, colour(P.glow), colour(P.clock)], 60, 1);
   }
 
   private onFare(e: FareEvent) {
     const f = e.fare, P = this.palette;
-    this.note(`fare-${e.type}`, { id: f.id, pad: f.pad, dest: f.dest });
+    this.note(`fare-${e.type}`, { id: f.id, kind: f.kind, pad: f.pad, dest: f.dest });
     if (e.type === 'appear') this.fx.burst(f.x, f.y, 10, [0xffffff, colour(P.glow)], 30, 0.5, true);
-    else if (e.type === 'hail') this.sfx.babble(f.kind, 2, false, e.again ? 0.5 : 1);
+    else if (e.type === 'hail') this.sfx.babble(f.kind, 2, f.dest === 'UP', e.again ? 0.5 : 1);
     else if (e.type === 'fine') {
       this.sfx.babble(f.kind, 1, true);
-      this.fx.float(f.x, f.y - 12, '-2', P.dim);
-    } else if (e.type === 'board') this.sfx.babble(f.kind, 3, false);
-    else if (e.type === 'paid') {
-      this.note('paid', { pay: e.pay, grade: e.grade });
-      this.fx.float(e.x, e.y - WORDS - 9, `+${e.pay}`, P.accent);
+      this.fx.float(f.x, f.y - 12, `-2`, P.dim);
+    } else if (e.type === 'board') {
+      this.sfx.babble(f.kind, 3, f.dest === 'UP');
+      if (f.dest === 'UP') {
+        this.gateOpen = true;
+        // Not a banner: their own bubble says it, and this points at the gap.
+        this.fx.float((GATE.x0 + GATE.x1) / 2, BAR + 26, 'THE CLOUDS PART', P.accent);
+        this.sfx.gate();
+      }
+    } else if (e.type === 'paid') {
+      this.note('paid', { pay: e.pay, grade: e.grade, streak: e.streak, kind: f.kind });
+      this.fx.float(e.x, e.y - WORDS - 9, `+${e.pay}${e.streak > 1 ? `  ×${e.streak}` : ''}`, P.accent);
       this.sfx.babble(f.kind, 2, false);
       this.sfx.paid();
-    } else if (e.type === 'parachute') {
+    } else if (e.type === 'squash') this.fx.float(this.balloon.x, this.balloon.y - WORDS - 9, 'SQUASHED!', P.ink);
+    else if (e.type === 'parachute') {
       const home = this.pads.get(f.pad)!;
       this.fx.float(home.cx, home.y - 24, 'parachuted home', P.ink);
+    }
+  }
+
+  private onHazard(e: HazardEvent) {
+    const h = e.h;
+    this.note(`hazard-${e.type}`, { kind: h.type });
+    if (e.type === 'warn') {
+      if (h.type === 'plane') this.sfx.drone();
+      else if (h.type === 'geese') this.sfx.honk();
+      else this.sfx.fizz();
+    } else if (e.type === 'honk') this.sfx.honk(true);
+    else if (e.type === 'launch') this.sfx.launch();
+    else if (e.type === 'burst') {
+      this.sfx.burst();
+      if (!this.still) this.flash = 1;
+      const sparks = [0xffffff, 0xffd27a, 0xe2574a, 0x9fc3ff, 0xb9ffb0];
+      this.fx.burst(h.x, h.y, 22, sparks, ROCKET.ring, 0.9, true);
+      this.fx.burst(h.x, h.y, 16, sparks, ROCKET.ring * 1.2, 0.7);
     }
   }
 
@@ -309,28 +439,60 @@ export class GameScene extends Phaser.Scene {
     const b = this.balloon, t = this.clock, P = this.palette;
     const cam = this.cameras.main, s = this.fx.shake;
     cam.centerOn(WIDTH / 2 + s.x, HEIGHT / 2 + s.y);
-    this.backdrop?.update(this.still || this.frozen ? 0 : dt, this.still ? 0 : t, 0);
+    this.backdrop?.update(this.still || this.frozen ? 0 : dt, this.still ? 0 : t, this.gateT);
     const blink = b.safe > 0 && Math.floor(t * 14) % 2 === 0;
     this.view?.draw(b.x, b.y, b.gear, b.alive ? b.heat : 0, { hidden: !b.alive || blink, white: this.flashT > 0, empty: b.gas <= 0 });
     this.bannerT = Math.max(0, this.bannerT - dt);
     for (const x of this.banner) x.setAlpha(Math.min(0.95, this.bannerT * 2));
+    this.flashRect.setAlpha(0.12 * this.flash);
+    const flicker = (hz: number) => this.still || Math.floor(t * hz) % 2 === 0;
 
-    // Kites on their strings, gulls flapping.
-    const g = this.strings.clear().fillStyle(colour(P.string), 1);
+    // Pickups bob; hazards fly, with their strings, launchers and warnings.
+    for (const p of this.pickups) p.img.setPosition(Math.round(p.x), Math.round(p.y + Math.sin(t * (p.kind === 'coin' ? 3 : 2.4) + p.x) * 1.5));
+    const g = this.rig.clear();
     this.hazards.forEach((h, i) => {
-      const img = this.flyers[i].setPosition(Math.round(h.x), Math.round(h.y));
+      const imgs = this.flyers[i];
       if (h.type === 'kite') {
+        imgs[0].setPosition(Math.round(h.x), Math.round(h.y));
         // The string sags from its anchor to the kite's tail, drawn a pixel at a time like the sprites.
+        g.fillStyle(colour(P.string), 1);
         const { ax, ay } = h.def, cx = (ax + h.x) / 2, cy = Math.max(ay, h.y) + 6, ex = h.x, ey = h.y + 6;
         const steps = Math.ceil(Math.hypot(ex - ax, ey - ay) * 1.2);
         for (let k = 0; k <= steps; k++) {
           const u = k / steps, v = 1 - u;
           g.fillRect(Math.round(v * v * ax + 2 * v * u * cx + u * u * ex), Math.round(v * v * ay + 2 * v * u * cy + u * u * ey), 1, 1);
         }
-      } else img.setFlipX(h.dir > 0).setScale(1, 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 7)));
+      } else if (h.type === 'gull') {
+        imgs[0].setPosition(Math.round(h.x), Math.round(h.y)).setFlipX(h.dir > 0).setScale(1, 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 7)));
+      } else if (h.type === 'plane' || h.type === 'geese') {
+        if (h.state === 'warn' && flicker(8)) this.edgeArrow(g, h.dir > 0, h.def.y);
+        imgs.forEach((img, k) => {
+          const [ox, oy] = h.type === 'geese' ? GEESE[k] : [0, 0];
+          img.setVisible(h.state === 'fly').setPosition(Math.round(h.x - h.dir * ox), Math.round(h.y + oy)).setFlipX(h.dir > 0);
+          if (h.type === 'geese') img.setScale(1, 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 6 + ox)));
+        });
+      } else if (h.type === 'rocket') {
+        const d = h.def;
+        // The launcher, and while it fizzes a dotted column up its path and a ! sign.
+        g.fillStyle(colour(P.woodDk), 1).fillRect(d.x - 3, d.base - 5, 6, 5);
+        g.fillStyle(colour(P.plank), 1).fillRect(d.x - 3, d.base - 5, 6, 1);
+        if (h.state === 'warn') {
+          if (flicker(10)) {
+            g.fillStyle(0xffffff, 1);
+            for (let y = d.base - 16; y > d.top; y -= 6) g.fillRect(d.x, y, 1, 2);
+          }
+          g.fillStyle(colour(P.plateInk), 1).fillRect(d.x - 3, d.base - 31, 7, 9);
+          g.fillStyle(0xffffff, 1).fillRect(d.x - 2, d.base - 30, 5, 7);
+          g.fillStyle(colour(P.plateInk), 1).fillRect(d.x, d.base - 29, 1, 3).fillRect(d.x, d.base - 25, 1, 1);
+        }
+        const img = imgs[0].setVisible(h.state !== 'burst').setPosition(Math.round(h.x), Math.round(h.y));
+        if (h.state === 'warn' && !this.still && Math.floor(t * 12) % 2 === 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        else img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      }
     });
 
-    // Passengers on the roofs.
+    // Passengers on the roofs, with their kind's badge and, for the last fare, an arrow pointing up.
+    const m = this.marks.clear();
     const seen = new Set<number>();
     for (const f of this.fares.list) {
       seen.add(f.id);
@@ -338,6 +500,10 @@ export class GameScene extends Phaser.Scene {
       if (!img) this.riders.set(f.id, (img = this.add.image(0, 0, f.kind).setDepth(DEPTH.sprites)));
       const bob = f.state === 'walk' ? -Math.abs(Math.sin(f.t * 12)) * 1.5 : Math.sin(f.t * 3) * 0.7;
       img.setPosition(Math.round(f.x), Math.round(f.y + bob + (f.duck > 0 ? 3 : 0))).setAlpha(Math.max(0, f.alpha)).setScale(1, f.duck > 0 ? 0.6 : 1);
+      if (f.alpha > 0.5) {
+        drawBadge(m, f.kind, f.x + 7, f.y - 9);
+        if (f.dest === 'UP' && f.state !== 'leave') m.fillStyle(0xffffff, 1).fillRect(Math.round(f.x) - 1, Math.round(f.y) - 20, 2, 5).fillRect(Math.round(f.x) - 2, Math.round(f.y) - 19, 4, 1);
+      }
       let bub = this.bubbles.get(f.id);
       if (f.say) {
         if (!bub) this.bubbles.set(f.id, (bub = new Bubble(this)));
@@ -353,18 +519,27 @@ export class GameScene extends Phaser.Scene {
     const r = this.fares.rider;
     if (r && b.alive) this.riderBubble?.show(b.x, b.y - 14, r.text, r.roof);
     else this.riderBubble?.hide();
+    if (b.alive && this.fares.carry && !blink) drawBadge(m, this.fares.carry.kind, b.x + 8, b.y - 8);
 
     // Descent chevrons beside a falling balloon with its legs down: one, two or three by speed, and a ! when it's hard.
-    const m = this.marks.clear();
     if (b.alive && b.gear && !b.landed && b.vy > 0) {
       const count = b.vy < LANDING.feather ? 1 : b.vy < LANDING.soft ? 2 : 3, x = Math.round(b.x) + 10, y0 = Math.round(b.y) - 2;
       for (let i = 0; i < count; i++) {
         const y = y0 + i * 4;
-        m.fillStyle(0x120d24, 1).fillRect(x - 1, y - 1, 7, 4);
+        m.fillStyle(INK, 1).fillRect(x - 1, y - 1, 7, 4);
         m.fillStyle(0xffffff, 1).fillRect(x, y, 1, 1).fillRect(x + 1, y + 1, 1, 1).fillRect(x + 2, y + 2, 1, 1).fillRect(x + 3, y + 1, 1, 1).fillRect(x + 4, y, 1, 1);
       }
-      if (b.vy >= LANDING.bump && (this.still || Math.floor(t * 10) % 2 === 0)) m.fillStyle(0xffffff, 1).fillRect(x + 7, y0, 1, 7).fillRect(x + 7, y0 + 9, 1, 1);
+      if (b.vy >= LANDING.bump && flicker(10)) m.fillStyle(0xffffff, 1).fillRect(x + 7, y0, 1, 7).fillRect(x + 7, y0 + 9, 1, 1);
     }
+  }
+
+  /** A blinking arrow at the screen's edge, on the lane something is about to cross: from the left if `fromLeft`. */
+  private edgeArrow(g: Phaser.GameObjects.Graphics, fromLeft: boolean, lane: number) {
+    const x = fromLeft ? 3 : WIDTH - 4, y = Math.round(lane);
+    g.fillStyle(INK, 1).fillRect(fromLeft ? x - 1 : x - 7, y - 5, 9, 11);
+    g.fillStyle(0xffffff, 1);
+    for (let i = 0; i < 4; i++) g.fillRect(fromLeft ? x + i : x - i, y - 3 + i, 1, 7 - i * 2);
+    g.fillRect(fromLeft ? x + 5 : x - 6, y - 3, 1, 4).fillRect(fromLeft ? x + 5 : x - 6, y + 2, 1, 1);
   }
 
   private toTitle() {
@@ -379,17 +554,18 @@ export class GameScene extends Phaser.Scene {
     this.backdrop?.destroy();
     this.view?.destroy();
     this.riderBubble?.destroy();
-    for (const o of [...this.props, ...this.banner, ...this.flyers, ...this.riders.values()]) o.destroy();
+    for (const o of [...this.props, ...this.banner, ...this.flyers.flat(), ...this.pickups.map((p) => p.img), ...this.riders.values()]) o.destroy();
     for (const bub of this.bubbles.values()) bub.destroy();
     this.backdrop = this.view = this.riderBubble = null;
     this.props = [];
     this.banner = [];
     this.flyers = [];
+    this.pickups = [];
     this.riders.clear();
     this.bubbles.clear();
     this.fx?.clear();
     this.marks?.clear();
-    this.strings?.clear();
+    this.rig?.clear();
   }
 
   /** Dev and test hooks. Dev builds expose the game as `window.__hotAirHopper`; these live on its 'game' scene. */
@@ -402,18 +578,29 @@ export class GameScene extends Phaser.Scene {
     },
     /** Puts the balloon at (x, y) in flight with these overrides. */
     place: (x: number, y: number, o: Partial<Balloon> = {}) => Object.assign(this.balloon, { x, y, vx: 0, vy: 0, landed: false, on: null, alive: true, safe: 0 }, o),
-    /** A fare of `kind` on roof `pad` for roof `dest`, already waiting. */
-    fare: (kind: 'tourist' | 'courier' | 'baker', pad: number, dest: number) => {
+    /** A fare of `kind` on roof `pad` for `dest` (a roof, or 'UP'), already waiting. Returns its id. */
+    fare: (kind: FareKind, pad: number, dest: Dest) => {
       const f = this.fares.spawn(this.balloon, kind, pad, dest);
       if (f) Object.assign(f, { state: 'wait', alpha: 1, t: 0 });
       return f?.id ?? null;
     },
-    /** Clears the sky of hazards, for tests of flight alone. */
+    /** Puts a fare straight into the basket. */
+    carry: (kind: FareKind, pad: number, dest: Dest) => {
+      const f = this.fares.spawn(this.balloon, kind, pad, dest)!;
+      this.fares.list = this.fares.list.filter((x) => x !== f);
+      this.fares.carry = Object.assign(f, { alpha: 1 });
+      if (dest === 'UP') this.gateOpen = true;
+      return f.id;
+    },
+    /** Clears the sky of hazards and pickups, for tests of flight alone. */
     calm: () => {
-      for (const o of this.flyers) o.destroy();
+      for (const o of [...this.flyers.flat(), ...this.pickups.map((p) => p.img)]) o.destroy();
       this.flyers = [];
       this.hazards = [];
-      this.strings.clear();
+      this.pickups = [];
+      this.rig.clear();
     },
+    /** The middle of the cloud gap, for flying through it. */
+    gate: () => ({ x: (GATE.x0 + GATE.x1) / 2, y: BAR + 2 }),
   };
 }

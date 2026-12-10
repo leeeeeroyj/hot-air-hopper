@@ -134,6 +134,103 @@ export class Sfx {
     s.osc('square', mtof(this.key(94)), t + 0.36, 0.12, 0.04);
   }
 
+  /** A lucky coin: two bright square notes, rising, in key. */
+  coin() {
+    const s = this.go('coin');
+    if (!s) return;
+    const t = s.now;
+    s.osc('square', mtof(this.key(89)), t, 0.06, 0.05);
+    s.osc('square', mtof(this.key(94)), t + 0.06, 0.12, 0.05);
+  }
+
+  /** A sewing kit mends a patch (or an extra balloon): a bright FM bell, in key. */
+  mend() {
+    const s = this.go('mend');
+    if (s) s.bell(mtof(this.key(86)), s.now, 1, 0.12, 3.5, 2);
+  }
+
+  /** A biplane's engine, rising as it comes: the warning that it's on its way. */
+  drone() {
+    const s = this.go('drone');
+    if (!s) return;
+    const ctx = s.ctx, t = s.now, o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(78, t);
+    o.frequency.linearRampToValueAtTime(96, t + 2.6);
+    lfo.frequency.value = 22;
+    lg.gain.value = 6;
+    lfo.connect(lg).connect(o.frequency);
+    lp.type = 'lowpass';
+    lp.frequency.value = 700;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09, t + 1.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    o.connect(lp).connect(g).connect(s.sfx);
+    o.start(t);
+    lfo.start(t);
+    o.stop(t + 2.9);
+    lfo.stop(t + 2.9);
+  }
+
+  /** Geese: two falling honks. Loud as a warning, `soft` on the way across. */
+  honk(soft = false) {
+    const s = this.go('honk');
+    if (!s) return;
+    const ctx = s.ctx, t = s.now, v = soft ? 0.4 : 1;
+    for (const [d, f] of [[0, 330], [0.22, 300]]) {
+      const o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, t + d);
+      o.frequency.exponentialRampToValueAtTime(f * 0.85, t + d + 0.16);
+      bp.type = 'bandpass';
+      bp.frequency.value = 1100;
+      bp.Q.value = 2;
+      s.env(g, t + d, 0.01, 0.12 * v, 0.15);
+      o.connect(bp).connect(g).connect(s.sfx);
+      o.start(t + d);
+      o.stop(t + d + 0.22);
+    }
+  }
+
+  /** A firework's fuse, hissing louder: the warning before it goes. */
+  fizz() {
+    const s = this.go('fizz');
+    if (s) s.noise(s.now, 1.2, 'highpass', 3000, 0.8, 0.09, s.sfx, 0.9, 6000);
+  }
+
+  launch() {
+    const s = this.go('launch');
+    if (s) s.noise(s.now, 0.5, 'bandpass', 800, 1, 0.12, s.sfx, 0.01, 3000);
+  }
+
+  /** A firework bursting: a crack and crackles. */
+  burst() {
+    const s = this.go('burst');
+    if (!s) return;
+    const t = s.now;
+    s.noise(t, 0.35, 'lowpass', 2500, 0.7, 0.3);
+    s.osc('sine', 180, t, 0.3, 0.25, s.sfx, 0.003, 50);
+    for (let i = 0; i < 6; i++) s.noise(t + 0.1 + Math.random() * 0.3, 0.02, 'highpass', 5000, 1, 0.05);
+  }
+
+  /** The clouds part for the last fare: a rising Rhodes run and a whoosh. */
+  gate() {
+    const s = this.go('gate');
+    if (!s) return;
+    const t = s.now;
+    [58, 62, 65, 69, 72, 74].forEach((m, i) => s.rhodes(this.key(m), t + i * 0.09, 0.6, 0.08, s.sfx));
+    s.noise(t, 1.4, 'bandpass', 600, 0.6, 0.08, s.sfx, 0.5, 2400);
+  }
+
+  /** Shift clear: a held chord and a vibes run up. */
+  clear() {
+    const s = this.go('clear');
+    if (!s) return;
+    const t = s.now;
+    [46, 57, 60, 62, 65].forEach((m) => s.rhodes(this.key(m), t, 1.6, 0.07, s.sfx));
+    [77, 81, 84, 86].forEach((m, i) => s.vibes(this.key(m), t + 0.3 + i * 0.12, 0.6, 0.07));
+  }
+
   /** Gas going into the tank. */
   glug() {
     const s = this.go('glug');

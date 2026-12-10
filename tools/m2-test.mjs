@@ -91,7 +91,7 @@ const tipBefore = await evaluate(`${S}.fares.carry.tip`);
 check('the tip drains while the fare rides (1/s for a tourist)', near(tip0 - tipBefore, 3, 0.05), `${tip0.toFixed(2)} -> ${tipBefore.toFixed(2)}`);
 await landOn(3, 15);
 const paid = await last('paid');
-check('landing on roof 3 pays 10 + the tip, ×1.5 for a feather', paid?.grade === 'FEATHER' && paid.pay >= 10 + Math.round((tipBefore - 0.5) * 1.5) && paid.pay <= 10 + Math.round(tipBefore * 1.5) && (await evaluate(`${S}.wallet.coins`)) === paid.pay, JSON.stringify(paid));
+check('landing on roof 3 pays 10 + the tip, ×1.5 for a feather', paid?.grade === 'FEATHER' && paid.pay >= 10 + Math.round((tipBefore - 0.5) * 1.5) && paid.pay <= 10 + Math.round(tipBefore * 1.5) && (await evaluate(`${S}.wallet.coins`)) === paid.pay, JSON.stringify({ paid, tipBefore, coins: await evaluate(`${S}.wallet.coins`), log: await evaluate(`${S}.log.slice(-6).map((e) => e.type)`) }));
 await shot('4-paid');
 await evaluate(`${S}.dev.step(1.4)`);
 check('the HUD shows the coins', await evaluate(`${game}.scene.getScene('hud').coins.text === String(${S}.wallet.coins).padStart(4, '0')`));

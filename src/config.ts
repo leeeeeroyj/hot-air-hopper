@@ -89,11 +89,14 @@ export const GAS = {
 
 export type FareKind = 'tourist' | 'courier' | 'baker';
 
-/** Each fare pays `FARES.base` plus a tip that drains while you carry it. Babble pitch (Hz) and speed set its voice. */
-export const KINDS: Record<FareKind, { name: string; tip: number; drain: number; pitch: number; rate: number }> = {
+/**
+ * Each fare pays `FARES.base` plus a tip that drains while you carry it. Babble pitch (Hz) and speed set its voice.
+ * A badge tells the kinds apart by shape: none, a double chevron (in a hurry) or a wave (fragile: a cake).
+ */
+export const KINDS: Record<FareKind, { name: string; tip: number; drain: number; pitch: number; rate: number; badge?: 'fast' | 'fragile' }> = {
   tourist: { name: 'TOURIST', tip: 30, drain: 1, pitch: 330, rate: 1 },
-  courier: { name: 'COURIER', tip: 90, drain: 3, pitch: 420, rate: 1.5 },
-  baker: { name: 'BAKER', tip: 50, drain: 1, pitch: 210, rate: 0.75 },
+  courier: { name: 'COURIER', tip: 90, drain: 3, pitch: 420, rate: 1.5, badge: 'fast' },
+  baker: { name: 'BAKER', tip: 50, drain: 1, pitch: 210, rate: 0.75, badge: 'fragile' },
 };
 
 export const FARES = {
@@ -103,8 +106,14 @@ export const FARES = {
   /** The first fare appears this long into a shift, then one every `gap` s while there's room. */
   first: 1.2,
   gap: [2.2, 4.5] as [number, number],
-  /** Tip multiplier by landing grade. */
+  /** Tip multiplier by landing grade; a baker's feather doubles it, and a bump or scrape squashes the cake (×0). */
   grade: { FEATHER: 1.5, SOFT: 1, BUMP: 0.75 },
+  bakerFeather: 2,
+  /** Fares per shift before the last one asks to go up through the clouds. */
+  quota: 6,
+  /** The streak multiplier: ×2 from the 2nd clean delivery in a row, ×3 from the 4th, ×4 from the 6th. */
+  streakEvery: 2,
+  streakMax: 4,
   /** Passing a waiting fare faster than `fineSpeed` px/s, within this box, costs `fine` coins. */
   fine: 2,
   fineSpeed: 25,
@@ -117,3 +126,19 @@ export const TEXT = {
   accent: '#ffb547',
   outline: '#2a2448',
 };
+
+/** Pickups: a lucky coin, and a sewing kit that mends a patch. Picked up within `radius` px of the balloon's centre. */
+export const PICKUPS = { coin: 5, radius: 10 };
+
+/** Hazards that cross on lanes warn first: an arrow at the edge they'll come in from, and a sound. */
+export const LANES = { planeWarn: 1.5, geeseWarn: 1.4 };
+/**
+ * A firework fizzes for `warn` s with a dotted column, then climbs at `speed` px/s and bursts for `burst` s. The
+ * burst's ring spreads at `ring` px/s, and it hits out to the ring, up to `reach` px.
+ */
+export const ROCKET = { warn: 1.2, speed: 170, burst: 0.35, ring: 40, reach: 14 };
+/** The geese fly in a V: offsets of the three from the leader, px. */
+export const GEESE: [number, number][] = [[0, 0], [12, -6], [12, 6]];
+
+/** Seconds a banner (SHIFT CLEAR, UP, PLEASE!) stays, and before the next shift loads. */
+export const SHIFT_END = 3;

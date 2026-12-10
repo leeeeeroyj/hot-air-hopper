@@ -3,6 +3,7 @@ import { isMuted, toggleMute } from '../audio/synth';
 import { ringDigit } from '../bubble';
 import { BAR, GAS, HUD_SCALE as U, HULL, KINDS, WIDTH } from '../config';
 import { colour } from '../effects';
+import { streakMul } from '../fares';
 import type { Palette } from '../palettes';
 import type { Shift } from '../shifts';
 import { label } from '../text';
@@ -14,6 +15,11 @@ function rgba(s: string): [number, number] {
   const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(s);
   if (!m) return [0, 1];
   return [(+m[1] << 16) | (+m[2] << 8) | +m[3], m[4] === undefined ? 1 : +m[4]];
+}
+
+/** The last fare's destination: an arrow pointing up through the clouds, centred on (x, y). */
+function upArrow(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number) {
+  g.fillStyle(color, 1).fillTriangle(x - 3.4 * U, y - 0.6 * U, x + 3.4 * U, y - 0.6 * U, x, y - 4.4 * U).fillRect(x - 1.1 * U, y - 0.8 * U, 2.2 * U, 4.6 * U);
 }
 
 type Arrow = 'up' | 'down' | 'left' | 'right';
@@ -37,6 +43,7 @@ export class HudScene extends Phaser.Scene {
   private hail!: Phaser.GameObjects.Text;
   private hailDigits: Phaser.GameObjects.Text[] = [];
   private bang!: Phaser.GameObjects.Text;
+  private streak!: Phaser.GameObjects.Text;
   private hint: { texts: Phaser.GameObjects.Text[]; arrows: { dir: Arrow; x: number }[]; w: number; device: string } | null = null;
   private clock = 0;
 
@@ -72,6 +79,7 @@ export class HudScene extends Phaser.Scene {
     this.tip = t(229, '', 7, P.ink);
     this.hail = t(186, 'HAIL', 7, P.dim, 'right');
     this.bang = t(290, '!', 8, P.ink);
+    this.streak = t(352, '', 8, P.accent);
     this.shown = shift;
   }
 
@@ -97,7 +105,10 @@ export class HudScene extends Phaser.Scene {
     if (c) {
       const k = KINDS[c.kind];
       this.kind.setText(k.name);
-      ringDigit(g, this.dest, c.dest, 176 * U, 6.8 * U, 4.2 * U, P.ink, 0.6 * U);
+      if (c.dest === 'UP') {
+        this.dest.setVisible(false);
+        upArrow(g, 176 * U, 6.8 * U, colour(P.ink));
+      } else ringDigit(g, this.dest, c.dest, 176 * U, 6.8 * U, 4.2 * U, P.ink, 0.6 * U);
       g.fillStyle(0xffffff, 0.15).fillRect(184 * U, 4 * U, 42 * U, 5 * U);
       g.fillStyle(colour(P.accent), 1).fillRect(184 * U, 4 * U, 42 * U * Math.max(0, Math.min(1, c.tip / k.tip)), 5 * U);
       g.fillStyle(bg, 1);
@@ -107,9 +118,10 @@ export class HudScene extends Phaser.Scene {
     this.hail.setVisible(!c && hailing.length > 0);
     while (this.hailDigits.length < hailing.length) this.hailDigits.push(label(this, 0, 0, '', 6 * U, P.dim, { zoom: U }));
     this.hailDigits.forEach((d, i) => {
-      const on = !c && i < hailing.length;
-      d.setVisible(on);
-      if (on) ringDigit(g, d, hailing[i].pad, (193 + i * 10) * U, 6.8 * U, 4 * U, P.dim, 0.6 * U);
+      const on = !c && i < hailing.length, up = on && hailing[i].dest === 'UP';
+      d.setVisible(on && !up);
+      if (up) upArrow(g, (193 + i * 10) * U, 6.8 * U, colour(P.dim));
+      else if (on) ringDigit(g, d, hailing[i].pad, (193 + i * 10) * U, 6.8 * U, 4 * U, P.dim, 0.6 * U);
     });
 
     // Gas: a bottle and a gauge that blinks, with a !, when low.
@@ -138,6 +150,10 @@ export class HudScene extends Phaser.Scene {
         g.strokePath();
       }
     }
+
+    // The streak multiplier, once there is one.
+    const sm = streakMul(game.wallet.streak);
+    this.streak.setVisible(sm > 1).setText(`×${sm}`);
 
     // The speaker: sound waves, or a cross when muted.
     g.fillStyle(colour(P.dim), 1).fillRect(383 * U, 5 * U, 2 * U, 3 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 3 * U, 388 * U, 10 * U).fillTriangle(385 * U, 4.6 * U, 388 * U, 10 * U, 385 * U, 8.4 * U);
