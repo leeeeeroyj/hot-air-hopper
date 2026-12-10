@@ -2,7 +2,7 @@
 // these canvases into textures. Ported from the concept sheet's bake(); every random choice comes from the shift's seed.
 import { GATE, HEIGHT as GH, RENDER_SCALE as Z, WIDTH as GW } from './config';
 import { PALETTES, type Palette } from './palettes';
-import { groundY, padsOf, type Block, type Shift } from './shifts';
+import { groundY, padsOf, sagAt, type Block, type Shift } from './shifts';
 
 type G = CanvasRenderingContext2D;
 type Rnd = () => number;
@@ -14,6 +14,11 @@ export interface Glint { x: number; y: number; w: number; ph: number; sp: number
 export interface Puff { canvas: HTMLCanvasElement; w: number; h: number }
 /** A lit window or shop front's glow: centre, width and strength. */
 export interface WindowGlow { x: number; y: number; w: number; a: number }
+/** A block that moves, painted on its own canvas; the canvas's top left sits at (ox, oy) from the block's. */
+export interface Mover { block: Block; canvas: HTMLCanvasElement; ox: number; oy: number }
+
+/** Room around a moving block's canvas for its edges, rails and sign. */
+const MOVER_PAD = 6;
 
 export interface Painted {
   /** Sky, sun, far headlands and the sea. */
@@ -34,6 +39,7 @@ export interface Painted {
   windows: WindowGlow[];
   /** The lamp room of a beacon or lighthouse. */
   beam: [number, number] | null;
+  movers: Mover[];
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -82,7 +88,7 @@ export function paintShift(shift: Shift): Painted {
   for (let i = 0; i < 5; i++) rnd();
   const out: Painted = {
     back: canvas(GW * Z, GH * Z), front: canvas(GW * Z, GH * Z), vignette: canvas(GW * Z, GH * Z),
-    clouds: [], balloons: [], birds: [], glints: [], waterGlints: [], puffs: [], windows: [], beam: null,
+    clouds: [], balloons: [], birds: [], glints: [], waterGlints: [], puffs: [], windows: [], beam: null, movers: [],
   };
 
   // ---------------- back: sky, sun, far headlands, the sea ----------------
@@ -154,7 +160,7 @@ export function paintShift(shift: Shift): Painted {
   if (shift.ground === 'water') nearWater(g, P, rnd, out);
   // each building casts a soft shadow away from the sun
   const sl = sunLeft(P);
-  for (const b of shift.blocks) if (['house', 'kiosk', 'beacon', 'lighthouse', 'mast'].includes(b.style)) {
+  for (const b of shift.blocks) if (!b.move && ['house', 'kiosk', 'beacon', 'lighthouse', 'mast', 'windmill'].includes(b.style)) {
     const sx = sl ? b.x + b.w : b.x - 9, gr = g.createLinearGradient(sl ? sx : sx + 9, 0, sl ? sx + 9 : sx, 0);
     gr.addColorStop(0, rgba(P.shade, 0.32)); gr.addColorStop(1, rgba(P.shade, 0));
     g.fillStyle = gr;
@@ -162,23 +168,26 @@ export function paintShift(shift: Shift): Painted {
   }
   let idx = 0;
   for (const b of shift.blocks) {
-    if (b.style === 'house') paintHouse(g, b, P, rnd, idx++, out);
+    if (b.move) {
+      const c = canvas((b.w + MOVER_PAD * 2) * Z, (b.h + MOVER_PAD * 2 + 10) * Z), mg = context(c);
+      mg.translate(MOVER_PAD - b.x, MOVER_PAD - b.y);
+      if (b.style === 'ferry') paintFerry(mg, b, P);
+      else paintCabin(mg, b, P, idx++);
+      if (b.pad !== undefined) padSign(mg, b.x + b.w / 2, b.y, b.pad, P);
+      out.movers.push({ block: b, canvas: c, ox: -MOVER_PAD, oy: -MOVER_PAD });
+    } else if (b.style === 'house') paintHouse(g, b, P, rnd, idx++, out);
     else if (b.style === 'kiosk') paintKiosk(g, b, P, rnd);
     else if (b.style === 'beacon') paintTower(g, b, P, false, out);
     else if (b.style === 'lighthouse') paintTower(g, b, P, true, out);
     else if (b.style === 'mast') paintMast(g, b, P);
     else if (b.style === 'deck') paintDeck(g, b, P);
     else if (b.style === 'pier') paintPier(g, b, P, rnd);
+    else if (b.style === 'windmill') paintWindmill(g, b, P);
   }
+  for (const line of shift.lines ?? []) washingLine(g, line, P);
   cloudCeiling(g, P, rnd);
-  // pad signs; the view writes the numbers on them
-  for (const p of padsOf(shift).values()) {
-    const w = p.id === 0 ? 19 : 12, x = Math.round(p.cx - w / 2), y = p.y + 7;
-    g.fillStyle = rgba('#000000', 0.25); g.fillRect(x + 0.8, y + 0.8, w, 11);
-    g.fillStyle = P.plateInk; roundRect(g, x - 0.75, y - 0.75, w + 1.5, 12.5, 2); g.fill();
-    g.fillStyle = P.plate; roundRect(g, x, y, w, 11, 1.6); g.fill();
-    g.fillStyle = P.woodDk; g.fillRect(p.cx - 3.5, y - 2.2, 0.6, 2.2); g.fillRect(p.cx + 2.9, y - 2.2, 0.6, 2.2);
-  }
+  // pad signs; the view writes the numbers on them (a moving pad's sign is on its own canvas)
+  for (const p of padsOf(shift).values()) if (!p.block.move) padSign(g, p.cx, p.y, p.id, P);
 
   // ---------------- vignette ----------------
   const v = out.vignette, vg = v.getContext('2d')!;
@@ -203,6 +212,15 @@ export function paintShift(shift: Shift): Painted {
   for (let i = 0; i < 5; i++) out.birds.push({ x: rnd() * GW, y: 40 + rnd() * 70, vx: 3 + rnd() * 4, ph: rnd() * 6.28, s: 1.2 + rnd() * 0.9 });
   out.puffs = [0, 1, 2].map((i) => ({ canvas: cloudSprite(18 + i * 3, 9 + i, P, rnd, false), w: 18 + i * 3, h: 9 + i }));
   return out;
+}
+
+/** A pad's sign, hanging on the front under the roof's edge at (cx, top). */
+function padSign(g: G, cx: number, top: number, id: number, P: Palette) {
+  const w = id === 0 ? 19 : 12, x = Math.round(cx - w / 2), y = top + 7;
+  g.fillStyle = rgba('#000000', 0.25); g.fillRect(x + 0.8, y + 0.8, w, 11);
+  g.fillStyle = P.plateInk; roundRect(g, x - 0.75, y - 0.75, w + 1.5, 12.5, 2); g.fill();
+  g.fillStyle = P.plate; roundRect(g, x, y, w, 11, 1.6); g.fill();
+  g.fillStyle = P.woodDk; g.fillRect(cx - 3.5, y - 2.2, 0.6, 2.2); g.fillRect(cx + 2.9, y - 2.2, 0.6, 2.2);
 }
 
 // Cumulus: overlapping puffs, a shadow tone at the base, the body lifted off it, then sun-side highlights.
@@ -508,8 +526,8 @@ function paintDeck(g: G, b: Block, P: Palette) {
   g.beginPath(); g.moveTo(x + 4, y + h); g.lineTo(x + w / 2 - 3, y + h + 8); g.moveTo(x + w - 4, y + h); g.lineTo(x + w / 2 + 3, y + h + 8); g.stroke();
 }
 function paintPier(g: G, b: Block, P: Palette, rnd: Rnd) {
-  const { y } = b;
-  for (let px = 6; px < GW; px += 26) {
+  const { y } = b, x0 = b.x, x1 = b.x + b.w;
+  for (let px = x0 + 6; px < x1; px += 26) {
     const pg = g.createLinearGradient(px, 0, px + 4, 0);
     pg.addColorStop(0, P.wood); pg.addColorStop(1, P.woodDk);
     g.fillStyle = pg; g.fillRect(px, y + 5, 4, GH - y);
@@ -517,15 +535,72 @@ function paintPier(g: G, b: Block, P: Palette, rnd: Rnd) {
   }
   g.strokeStyle = rgba(P.woodDk, 0.9); g.lineWidth = 0.8;
   g.beginPath();
-  for (let px = 6; px + 26 < GW; px += 26) { g.moveTo(px + 4, y + 7); g.lineTo(px + 26, y + 18); g.moveTo(px + 26, y + 7); g.lineTo(px + 4, y + 18); }
+  for (let px = x0 + 6; px + 26 < x1; px += 26) { g.moveTo(px + 4, y + 7); g.lineTo(px + 26, y + 18); g.moveTo(px + 26, y + 7); g.lineTo(px + 4, y + 18); }
   g.stroke();
-  g.fillStyle = P.plank; g.fillRect(0, y, GW, 6);
-  for (let px = 0; px < GW; px += 7) {
+  g.fillStyle = P.plank; g.fillRect(x0, y, b.w, 6);
+  for (let px = x0; px < x1; px += 7) {
     g.fillStyle = rgba(rnd() < 0.5 ? '#ffffff' : P.woodDk, 0.12); g.fillRect(px, y + 0.8, 7, 4.6);
     g.fillStyle = rgba(P.woodDk, 0.6); g.fillRect(px, y + 0.8, 0.35, 5);
   }
-  g.fillStyle = P.plankLt; g.fillRect(0, y, GW, 0.8);
-  g.fillStyle = P.woodDk; g.fillRect(0, y + 5, GW, 1.2);
+  g.fillStyle = P.plankLt; g.fillRect(x0, y, b.w, 0.8);
+  g.fillStyle = P.woodDk; g.fillRect(x0, y + 5, b.w, 1.2);
+}
+/** A whitewashed windmill tower, tapering, with a door, two windows and a domed cap. The sails are drawn live. */
+function paintWindmill(g: G, b: Block, P: Palette) {
+  const { x, y, w, h } = b, cx = x + w / 2, top = w * 0.32;
+  const body = g.createLinearGradient(x, 0, x + w, 0);
+  const lx = sunLeft(P);
+  body.addColorStop(0, lx ? '#fbf6ee' : mix('#fbf6ee', P.shade, 0.35)); body.addColorStop(1, lx ? mix('#fbf6ee', P.shade, 0.35) : '#fbf6ee');
+  g.fillStyle = body;
+  g.beginPath(); g.moveTo(cx - top, y + 4); g.lineTo(cx + top, y + 4); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath(); g.fill();
+  g.strokeStyle = rgba(P.shade, 0.6); g.lineWidth = 0.5; g.stroke();
+  for (let k = y + 14; k < y + h - 4; k += 9) { g.fillStyle = rgba(P.stoneDk, 0.18); g.fillRect(x + 2 + (k - y) * 0.06, k, w - 4 - (k - y) * 0.12, 0.4); }
+  for (const wy of [y + 26, y + 50]) { g.fillStyle = P.glass; roundRect(g, cx - 2, wy, 4, 5, 1.6); g.fill(); g.fillStyle = P.woodDk; g.fillRect(cx - 2.4, wy + 5, 4.8, 0.6); }
+  g.fillStyle = P.woodDk; roundRect(g, cx - 3, y + h - 11, 6, 11, 2.6); g.fill();
+  g.fillStyle = rgba(P.plankLt, 0.5); g.fillRect(cx - 2.2, y + h - 9.5, 0.4, 8);
+  g.fillStyle = P.roof; g.beginPath(); g.moveTo(cx - top - 2, y + 5); g.quadraticCurveTo(cx, y - 6, cx + top + 2, y + 5); g.closePath(); g.fill();
+  g.fillStyle = rgba('#ffffff', 0.25); g.beginPath(); g.ellipse(cx - 3, y - 0.5, 3, 0.8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = P.woodDk; g.fillRect(cx - top - 2, y + 4.4, top * 2 + 4, 1);
+}
+/** A little ferry: a deck with rails at the ends over a red and white hull, and a lifebuoy. */
+function paintFerry(g: G, b: Block, P: Palette) {
+  const { x, y, w, h } = b, tint = (c: string) => mix(c, P.shade, 0.15);
+  g.fillStyle = tint('#c0392b');
+  g.beginPath(); g.moveTo(x - 2, y + 4); g.lineTo(x + w + 4, y + 4); g.lineTo(x + w - 4, y + h); g.lineTo(x + 6, y + h); g.closePath(); g.fill();
+  g.fillStyle = tint('#f4efe6'); g.fillRect(x - 1, y + 4, w + 4, 8);
+  g.fillStyle = tint('#2a4f7a'); g.fillRect(x, y + 12, w + 2, 1.4);
+  for (let k = x + 8; k < x + w - 4; k += 9) { g.fillStyle = P.glass; circle(g, k, y + 8, 1.4); g.fill(); }
+  g.fillStyle = '#ffffff'; circle(g, x + w - 6, y + 18, 3); g.fill();
+  g.fillStyle = tint('#c0392b'); circle(g, x + w - 6, y + 18, 1.6); g.fill();
+  g.fillStyle = P.plank; g.fillRect(x - 2, y, w + 6, 4);
+  g.fillStyle = P.plankLt; g.fillRect(x - 2, y, w + 6, 0.8);
+  g.fillStyle = rgba(P.woodDk, 0.6); for (let k = x + 2; k < x + w + 4; k += 5) g.fillRect(k, y + 0.8, 0.35, 3.2);
+  g.fillStyle = P.woodDk;
+  for (const rx of [x - 1, x + w + 2]) { g.fillRect(rx, y - 4, 0.8, 4); }
+  g.fillRect(x - 1, y - 4, 4, 0.7); g.fillRect(x + w - 1, y - 4, 4, 0.7);
+  g.fillStyle = rgba('#ffffff', 0.35); g.fillRect(x + 6, y + h - 1, w - 10, 0.6);
+}
+/** A big wheel's cabin: a little painted box with windows, hung level from its pivot. */
+function paintCabin(g: G, b: Block, P: Palette, idx: number) {
+  const { x, y, w, h } = b, cx = x + w / 2;
+  g.strokeStyle = P.woodDk; g.lineWidth = 0.7;
+  g.beginPath(); g.moveTo(cx, y - 3); g.lineTo(x + 3, y); g.moveTo(cx, y - 3); g.lineTo(x + w - 3, y); g.stroke();
+  g.fillStyle = P.woodDk; circle(g, cx, y - 3, 1.3); g.fill();
+  g.fillStyle = P.pads[idx % P.pads.length]; roundRect(g, x, y + 2, w, h - 2, 2.5); g.fill();
+  facadeShade(g, x, y + 2, w, h - 2, P);
+  g.fillStyle = P.stone; g.fillRect(x - 1, y, w + 2, 2.6);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(x - 1, y, w + 2, 0.6);
+  g.fillStyle = rgba(P.shade, 0.5); g.fillRect(x, y + h - 1.4, w, 1.4);
+  g.strokeStyle = rgba(P.shade, 0.7); g.lineWidth = 0.5; g.strokeRect(x - 1, y, w + 2, 2.6);
+}
+/** A washing line between two houses, with pegs; the sheets on it are drawn live. */
+function washingLine(g: G, line: [number, number, number, number], P: Palette) {
+  g.strokeStyle = rgba(P.plateInk, 0.85); g.lineWidth = 0.45;
+  g.beginPath();
+  for (let i = 0; i <= 30; i++) { const u = i / 30, x = line[0] + (line[2] - line[0]) * u, y = sagAt(line, u); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+  g.stroke();
+  g.fillStyle = P.woodDk;
+  for (const [x, y] of [[line[0], line[1]], [line[2], line[3]]]) g.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
 }
 /** Cobbles along the harbour wall, with puddles that catch the sky. */
 function quay(g: G, P: Palette, rnd: Rnd) {

@@ -76,6 +76,8 @@ export class Fares {
     private readonly maxWait: number,
     private readonly quota: number = FARES.quota,
     private readonly rng: () => number = Math.random,
+    /** A roof no fare should wait on or ask for just now: the tide is covering it, or soon will. */
+    private readonly avoid: (pad: number) => boolean = () => false,
   ) {}
 
   private pick<T>(a: T[]) {
@@ -94,14 +96,14 @@ export class Fares {
   spawn(b: Balloon | null, kind?: FareKind, pad?: number, dest?: Dest): Fare | null {
     const busy = new Set(this.list.filter((f) => f.state !== 'leave').map((f) => f.pad));
     const parked = b?.landed ? b.on?.pad : undefined;
-    const free = [1, 2, 3].filter((id) => !busy.has(id) && id !== parked && this.pads.has(id));
+    const free = [1, 2, 3].filter((id) => !busy.has(id) && id !== parked && this.pads.has(id) && !this.avoid(id));
     const at = pad ?? (free.length ? this.pick(free) : undefined);
     if (at === undefined) return null;
     const P = this.pads.get(at)!;
     const side = this.rng() < 0.5 ? 1 : -1;
     const k = kind ?? this.pick(this.kinds);
     const fare: Fare = {
-      id: ++this.ids, kind: k, pad: at, dest: dest ?? this.pick([1, 2, 3].filter((d) => d !== at && this.pads.has(d))),
+      id: ++this.ids, kind: k, pad: at, dest: dest ?? this.pick([1, 2, 3].filter((d) => d !== at && this.pads.has(d) && !this.avoid(d))),
       state: 'arrive', x: clamp(P.cx + side * (P.x1 - P.x0) * 0.32, P.x0 + 7, P.x1 - 7), y: P.y - 8,
       t: 0, wait: 0, tip: KINDS[k].tip, say: null, duck: 0, hurt: false, alpha: 0,
     };
@@ -253,6 +255,23 @@ export class Fares {
     this.carry = null;
     this.rider = null;
     for (const f of this.list) if (f.state !== 'leave') Object.assign(f, { state: 'leave', t: 0, say: null });
+  }
+
+  /**
+   * The tide has covered roof `pad`: anyone waiting there wades off, and doesn't count toward the quota. The last fare
+   * comes back when it's clear. Returns those who left.
+   */
+  flooded(pad: number): FareEvent[] {
+    const out: FareEvent[] = [];
+    for (const f of this.list) {
+      if (f.pad !== pad || f.state === 'leave') continue;
+      Object.assign(f, { state: 'leave', t: 0 });
+      f.say = { text: 'Eek!', t: 1 };
+      if (f.dest === 'UP') this.upSpawned = false;
+      else this.spawned--;
+      out.push({ type: 'giveup', fare: f });
+    }
+    return out;
   }
 
   /** The balloon popped: the passenger parachutes home to the roof they came from, and waits again. */

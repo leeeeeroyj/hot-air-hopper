@@ -148,3 +148,9 @@ export const SHIFT_END = 3;
  * `day` seconds of a shift. Clearing a shift pays a third of a coin for every second left on the clock.
  */
 export const RUN = { lives: 3, extraEvery: 500, day: 150, timeBonus: 1 / 3 };
+
+/**
+ * A market gull circles at `circle` rad/s; once rested `rest` s it dives at a balloon within range below it, after
+ * hovering `warn` s, at `speed` px/s for `reach` px, then climbs back at `climb` px/s.
+ */
+export const DIVER = { circle: 1.4, warn: 0.75, speed: 120, reach: 90, climb: 45, rest: 3 };

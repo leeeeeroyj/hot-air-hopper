@@ -20,6 +20,12 @@ const startGame = async () => {
   await until(() => evaluate(`${game}.scene.isActive('game') && ${game}.scene.isActive('hud') && !!${S}.balloon`));
   await sleep(500);
 };
+// Page.reload answers before the old page has gone, so mark it and wait for a fresh page with the game on its title.
+const reload = async () => {
+  await evaluate(`window.__stale = true`);
+  await send('Page.reload');
+  await until(() => evaluate(`!window.__stale && !!(window.${game} && ${game}.scene.isActive('title'))`));
+};
 const pressPad = async (i) => {
   await evaluate(`(() => { const b = window.__pad.buttons[${i}]; b.pressed = true; b.value = 1; window.__pad.timestamp = performance.now(); })()`);
   await sleep(250);
@@ -29,8 +35,7 @@ const pressPad = async (i) => {
 
 await until(() => evaluate(`!!(window.${game} && ${game}.scene.isActive('title'))`));
 await evaluate(`localStorage.removeItem('hot-air-hopper-hi')`);
-await send('Page.reload');
-await until(() => evaluate(`!!(window.${game} && ${game}.scene.isActive('title'))`));
+await reload();
 await sleep(400);
 check('the title shows no HI before there is one', !(await titleTexts()).some((s) => s.startsWith('HI ')));
 await tap('z');
@@ -91,8 +96,7 @@ await sleep(500);
 check('TITLE leaves for the title and saves the high score', (await evaluate(`localStorage.getItem('hot-air-hopper-hi')`)) === '123');
 check('the title shows HI 0123', (await titleTexts()).includes('HI 0123'), JSON.stringify(await titleTexts()));
 await shot('4-title-hi');
-await send('Page.reload');
-await until(() => evaluate(`!!(window.${game} && ${game}.scene.isActive('title'))`));
+await reload();
 await sleep(500);
 check('the high score is kept across a reload', (await titleTexts()).includes('HI 0123'));
 
@@ -116,7 +120,9 @@ const lower = await evaluate(`(() => { const s = ${S}; s.frozen = true; s.dev.ca
 check('a lower score shows the HI instead, and leaves it alone', lower === 'COINS 0010 · HI 0456' && (await evaluate(`localStorage.getItem('hot-air-hopper-hi')`)) === '456', lower);
 
 // Attract mode never writes the high score.
+await evaluate(`window.__stale = true`);
 await send('Page.navigate', { url: 'http://localhost:5404/?attract' });
-await sleep(1500);
+await until(() => evaluate(`!window.__stale && !!window.${game}`));
+await sleep(500);
 check('attract mode never saves a high score', (await evaluate(`import('/src/hi.ts').then((m) => m.saveHi(99999))`)) === false && (await evaluate(`localStorage.getItem('hot-air-hopper-hi')`)) === '456');
 done();

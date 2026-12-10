@@ -82,6 +82,42 @@ export class Sfx {
     [74, 77, 81, 86, 89, 86, 93].forEach((m, i) => s.vibes(this.key(m), t + i * 0.11, 0.6, 0.07));
   }
 
+  /** A market gull about to dive: two sharp, falling squawks. */
+  squawk() {
+    const s = this.go('squawk');
+    if (!s) return;
+    const t = s.now;
+    s.osc('sawtooth', 1500, t, 0.11, 0.05, s.sfx, 0.005, 950);
+    s.osc('sawtooth', 1300, t + 0.15, 0.14, 0.05, s.sfx, 0.005, 800);
+  }
+
+  /** A windmill's sails, a quarter turn on: a wooden creak. */
+  creak() {
+    const s = this.go('creak');
+    if (s) s.noise(s.now, 0.3, 'bandpass', 320, 9, 0.05, s.sfx, 0.08, 460);
+  }
+
+  /** A stunt plane round another loop: an engine swelling past. */
+  zoom() {
+    const s = this.go('zoom');
+    if (!s) return;
+    const t = s.now;
+    s.osc('sawtooth', 120, t, 0.9, 0.025, s.sfx, 0.35, 170);
+    s.noise(t, 0.8, 'lowpass', 500, 0.7, 0.04, s.sfx, 0.3, 900);
+  }
+
+  /** A gust on its way: wind rising and falling through the warning and the blow. */
+  whoosh() {
+    const s = this.go('whoosh');
+    if (s) s.noise(s.now, 4, 'bandpass', 500, 0.8, 0.1, s.sfx, 1.6, 1500);
+  }
+
+  /** The tide washing over a roof. */
+  wash() {
+    const s = this.go('wash');
+    if (s) s.noise(s.now, 1.6, 'lowpass', 1100, 0.7, 0.14, s.sfx, 0.35, 300);
+  }
+
   /** Legs down (a falling clunk) or up (a rising one), with a latch click. */
   legs(down: boolean) {
     const s = this.go('legs');

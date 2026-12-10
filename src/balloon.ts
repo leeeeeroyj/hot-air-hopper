@@ -34,7 +34,7 @@ export interface Thrust {
   right: boolean;
 }
 
-export type HurtReason = 'SCRAPE' | 'BASKET BUMP' | 'HARD!' | 'OUCH!';
+export type HurtReason = 'SCRAPE' | 'BASKET BUMP' | 'HARD!' | 'OUCH!' | 'SPLASH!';
 
 export type FlightEvent =
   | { type: 'liftoff' }
@@ -104,11 +104,30 @@ function touchdown(b: Balloon, s: Solid, vy: number, vx: number, out: FlightEven
   out.push({ type: 'land', grade, on: s, vy });
 }
 
+/** Down into the sea: a splash costs a patch and bounces the balloon back up; too fast pops it. */
+function splash(b: Balloon, s: Solid, vy: number, out: FlightEvent[]) {
+  b.y = s.y - BASKET_BOTTOM - (b.gear ? LEGS_DROP : 0) - 0.01;
+  b.vy = -Math.max(40, vy * 0.5);
+  const e = vy > LANDING.pop ? pop(b) : hurt(b, 'SPLASH!');
+  if (e) out.push(e);
+}
+
+/**
+ * A moving block came up under the balloon: it sets down on top as if it had fallen onto it at `vy` (the speed between
+ * them), graded the same way. Returns what happened.
+ */
+export function meet(b: Balloon, s: Solid, vy: number, vx: number): FlightEvent[] {
+  const out: FlightEvent[] = [];
+  b.y = s.y - BASKET_BOTTOM - (b.gear ? LEGS_DROP : 0) - 0.01;
+  touchdown(b, s, vy, vx, out);
+  return out;
+}
+
 /**
  * Advances the balloon `dt` seconds. `gateOpen` lets it through the cloud gap, and flying up through it ends the shift.
- * Returns what happened, in order.
+ * `wind` pushes it sideways in the air (px/s², a gust). Returns what happened, in order.
  */
-export function stepBalloon(b: Balloon, input: Thrust, dt: number, solids: Solid[], gateOpen = false): FlightEvent[] {
+export function stepBalloon(b: Balloon, input: Thrust, dt: number, solids: Solid[], gateOpen = false, wind = 0): FlightEvent[] {
   const out: FlightEvent[] = [];
   if (!b.alive) return out;
   if (b.safe > 0) b.safe = Math.max(0, b.safe - dt);
@@ -124,7 +143,7 @@ export function stepBalloon(b: Balloon, input: Thrust, dt: number, solids: Solid
     b.vy = -12;
     out.push({ type: 'liftoff' });
   }
-  let ax = 0, ay = FLIGHT.gravity - b.heat * lift;
+  let ax = wind, ay = FLIGHT.gravity - b.heat * lift;
   if (input.down) ay += FLIGHT.vent;
   const side = b.gear ? FLIGHT.sideTrim : FLIGHT.side;
   if (input.left) ax -= side;
@@ -143,7 +162,7 @@ export function stepBalloon(b: Balloon, input: Thrust, dt: number, solids: Solid
   const vx0 = b.vx, vy0 = b.vy, speed = sp;
   b.x += b.vx * dt;
   for (const s of solids) {
-    if (!solid(s) || !overlaps(boxOf(b), s)) continue;
+    if (!solid(s) || s.water || !overlaps(boxOf(b), s)) continue;
     b.x = b.vx > 0 ? s.x - HALF_WIDTH - 0.01 : s.x + s.w + HALF_WIDTH + 0.01;
     const n = Math.abs(b.vx);
     b.vx = -b.vx * 0.4;
@@ -154,7 +173,8 @@ export function stepBalloon(b: Balloon, input: Thrust, dt: number, solids: Solid
   b.y += b.vy * dt;
   for (const s of solids) {
     if (!solid(s) || !overlaps(boxOf(b), s)) continue;
-    if (b.vy > 0) {
+    if (s.water) splash(b, s, Math.max(0, vy0), out);
+    else if (b.vy > 0) {
       b.y = s.y - BASKET_BOTTOM - (b.gear ? LEGS_DROP : 0) - 0.01;
       if (b.x < s.x || b.x > s.x + s.w) {
         // Caught on a corner: bounced off sideways, not landed.

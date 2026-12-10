@@ -4,17 +4,17 @@ import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { Synth, toggleMute } from '../audio/synth';
 import { Backdrop, DEPTH } from '../backdrop';
-import { knock, newBalloon, stepBalloon, toggleLegs, refuel, type Balloon, type FlightEvent, type Thrust } from '../balloon';
+import { boxOf, hurt, knock, meet, newBalloon, stepBalloon, toggleLegs, refuel, type Balloon, type FlightEvent, type Thrust } from '../balloon';
 import { BalloonView } from '../balloonView';
 import { Bubble } from '../bubble';
-import { BAR, FLIGHT, GAS, GATE, GEESE, HEIGHT, HULL, KINDS, LANDING, PICKUPS, RENDER_SCALE, ROCKET, RUN, SHIFT_END, TEXT, WIDTH, type FareKind } from '../config';
+import { BAR, BASKET_BOTTOM, CROWN, FLIGHT, HALF_WIDTH, GAS, GATE, GEESE, HEIGHT, HULL, KINDS, LANDING, LEGS_DROP, PICKUPS, RENDER_SCALE, ROCKET, RUN, SHIFT_END, TEXT, WIDTH, type FareKind } from '../config';
 import { Controls, type Device } from '../controls';
 import { colour, Effects } from '../effects';
 import { Fares, streakMul, type Dest, type FareEvent, type Wallet } from '../fares';
-import { hitBy, makeHazards, moveHazards, type Flyer, type HazardEvent } from '../hazards';
+import { hitBy, makeHazards, moveHazards, type Air, type Flyer, type HazardEvent } from '../hazards';
 import { loadHi, saveHi } from '../hi';
 import type { Palette } from '../palettes';
-import { SHIFTS, solidsOf, type Pad, type Shift, type Solid } from '../shifts';
+import { blockAt, SHIFTS, solidsOf, waterAt, type Pad, type Shift, type Solid } from '../shifts';
 import { label } from '../text';
 import { fitCamera, reducedMotion } from '../view';
 
@@ -60,6 +60,9 @@ export function drawBadge(g: Phaser.GameObjects.Graphics, kind: FareKind, x: num
   else g.fillRect(x, y + 1, 1, 1).fillRect(x + 1, y, 2, 1).fillRect(x + 3, y + 1, 1, 1).fillRect(x + 4, y, 1, 1);
 }
 
+/** Sheets on the washing lines: white, rose and sky blue. */
+const SHEETS = [0xffffff, 0xf7d6e0, 0xcfe6ff];
+
 /** One shift on one fixed screen: fly the balloon, pick fares up from the roofs and land them on theirs. */
 export class GameScene extends Phaser.Scene {
   shiftIndex = 0;
@@ -69,8 +72,13 @@ export class GameScene extends Phaser.Scene {
   readonly wallet: Wallet = { coins: 0, streak: 0 };
   /** Balloons left, counting the one in the air. */
   lives = RUN.lives;
-  /** The town clock: seconds into this shift. */
+  /** The town clock: seconds into this shift. It stops once the shift is ending. */
   shiftClock = 0;
+  /** Seconds into this shift for the things that move with it (the ferry, the wheel, the tide, the gusts): never stops. */
+  shiftT = 0;
+  /** The gust blowing now, px/s² (negative to the left), and how strongly the sheets feel it, -1 to 1. */
+  wind = 0;
+  windSheets = 0;
   /** The run: playing, over (no balloons left), or done (the festival is over). */
   mode: 'play' | 'over' | 'done' = 'play';
   paused = false;
@@ -128,6 +136,19 @@ export class GameScene extends Phaser.Scene {
   private nextExtra = RUN.extraEvery;
   /** A menu waiting to open once the game over or the festival's end has sunk in. */
   private pending: { t: number; menu: () => Menu; hi: boolean } | null = null;
+  /** The solids of blocks that move. */
+  private movers: Solid[] = [];
+  /** The sea's solid, if the shift has one. */
+  private sea: Solid | null = null;
+  /** Pads the tide has covered, so their fares wade off once. */
+  private flooded = new Set<number>();
+  /** The gust cycle the last warning was for. */
+  private gustCycle = -1;
+  /** Smoke behind each stunt plane, by hazard index. */
+  private smoke = new Map<number, { x: number; y: number; t: number }[]>();
+  /** Fireworks over the festival's end, s left. */
+  private finaleT = 0;
+  private finaleNext = 0;
 
   constructor() {
     super('game');
@@ -191,6 +212,13 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(this.palette.sky[0]);
     this.pads = backdrop.pads;
     this.solids = solidsOf(shift);
+    this.movers = this.solids.filter((x) => x.block);
+    this.sea = this.solids.find((x) => x.water) ?? null;
+    this.flooded.clear();
+    this.gustCycle = -1;
+    this.wind = this.windSheets = 0;
+    this.smoke.clear();
+    this.shiftT = 0;
     this.gateOpen = false;
     this.gateT = 0;
     this.endT = 0;
@@ -201,9 +229,10 @@ export class GameScene extends Phaser.Scene {
     this.props.push(this.add.image(gas.x1 - 7, gas.y - 8, 'gas').setDepth(DEPTH.sprites));
     this.view = new BalloonView(this);
     this.spawnBalloon(true);
-    this.fares = new Fares(this.pads, shift.kinds, shift.maxWait);
+    this.fares = new Fares(this.pads, shift.kinds, shift.maxWait, undefined, Math.random, (pad) => this.tideCovers(pad, 14));
     this.hazards = makeHazards(shift.hazards);
-    this.flyers = this.hazards.map((h) => (h.type === 'geese' ? GEESE : [[0, 0]]).map(() => this.add.image(h.x, h.y, h.type === 'geese' ? 'goose' : h.type).setDepth(DEPTH.sprites)));
+    const sprites = (h: Flyer) => (h.type === 'geese' ? GEESE.map(() => 'goose') : h.type === 'diver' ? ['gull'] : h.type === 'stunt' ? ['plane'] : h.type === 'sheet' || h.type === 'sails' ? [] : [h.type]);
+    this.flyers = this.hazards.map((h) => sprites(h).map((key) => this.add.image(h.x, h.y, key).setDepth(DEPTH.sprites)));
     const pick = (kind: Pickup['kind'], [x, y]: [number, number]): Pickup => ({ kind, x, y, img: this.add.image(x, y, kind).setDepth(DEPTH.sprites) });
     this.pickups = [...shift.coins.map((c) => pick('coin', c)), ...shift.patches.map((c) => pick('patch', c))];
     this.riderBubble = new Bubble(this);
@@ -327,7 +356,7 @@ export class GameScene extends Phaser.Scene {
     this.note('festival-over', { coins, hi });
     const sub = `COINS ${four(coins)} · ${hi ? 'NEW HIGH SCORE!' : `HI ${four(loadHi())}`}`;
     this.pending = {
-      t: 0.4, hi,
+      t: this.finaleT > 0 ? 2.2 : 0.4, hi,
       menu: () => ({ title: 'WHAT A FESTIVAL!', sub, sel: 0, items: [{ text: 'PLAY AGAIN', act: () => this.restartAt(0) }, { text: 'TITLE', act: () => this.toTitle() }] }),
     };
   }
@@ -360,8 +389,12 @@ export class GameScene extends Phaser.Scene {
       this.sfx.legs(b.gear);
       this.note('legs', { down: b.gear });
     }
+    this.shiftT += dt;
+    this.moveBlocks(dt);
+    this.moveTide();
+    this.blowGust();
     const n = FLIGHT.substeps;
-    for (let i = 0; i < n && b.alive; i++) for (const e of stepBalloon(b, input, dt / n, this.solids, this.gateOpen)) this.onFlight(e);
+    for (let i = 0; i < n && b.alive; i++) for (const e of stepBalloon(b, input, dt / n, this.solids, this.gateOpen, this.wind)) this.onFlight(e);
 
     // Parked on the gas stand: fill up.
     if (b.alive && b.landed && b.on?.pad === 0) {
@@ -373,7 +406,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     for (const e of this.fares.update(dt, b, this.wallet)) this.onFare(e);
-    for (const e of moveHazards(this.hazards, dt)) this.onHazard(e);
+    const air: Air = { wind: this.windSheets, target: b.alive && !this.through ? b : null };
+    for (const e of moveHazards(this.hazards, dt, Math.random, air)) this.onHazard(e);
     if (b.alive && b.safe <= 0) {
       const hit = hitBy(this.hazards, b);
       if (hit) {
@@ -458,7 +492,25 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
-    // Hazards' own trails: a biplane's exhaust, a firework's sparks.
+    // Hazards' own trails: a biplane's exhaust, a stunt plane's smoke, a firework's sparks.
+    this.hazards.forEach((h, i) => {
+      if (h.type !== 'stunt') return;
+      const trail = this.smoke.get(i) ?? [];
+      for (const p of trail) p.t += dt;
+      trail.push({ x: h.x, y: h.y, t: 0 });
+      this.smoke.set(i, trail.filter((p) => p.t < 1.6));
+    });
+    if (this.finaleT > 0) {
+      this.finaleT -= dt;
+      if ((this.finaleNext -= dt) <= 0) {
+        this.finaleNext = rand(0.18, 0.4);
+        const x = rand(40, WIDTH - 40), y = rand(BAR + 20, 110), sparks = [0xffffff, 0xffd27a, 0xe2574a, 0x9fc3ff, 0xb9ffb0, colour(P.accent)];
+        this.fx.burst(x, y, 24, sparks, rand(30, 50), 1, true);
+        this.fx.burst(x, y, 12, sparks, 40, 0.8);
+        this.sfx.burst();
+        if (!this.still) this.flash = Math.max(this.flash, 0.5);
+      }
+    }
     for (const h of this.hazards) {
       if (h.type === 'plane' && h.state === 'fly' && Math.random() < 0.5) this.fx.part(h.x - h.dir * 9, h.y + rand(-1, 1), -h.dir * 10, rand(-3, 3), 0.6, 0xffffff);
       if (h.type === 'rocket') {
@@ -469,6 +521,99 @@ export class GameScene extends Phaser.Scene {
     this.fx.update(dt);
     this.music?.follow({ approach: this.approaching(), lowTip: this.lowTip(), streak: streakMul(this.wallet.streak) > 1 });
     this.synth?.burner(b.alive && b.burning, b.heat, b.gas <= 0);
+  }
+
+  /** Moves the blocks that move, carrying a balloon parked on one and the fares standing on it. */
+  private moveBlocks(dt: number) {
+    const b = this.balloon;
+    for (const s of this.movers) {
+      const at = blockAt(s.block!, this.shiftT), dx = at.x - s.x, dy = at.y - s.y;
+      s.x = at.x;
+      s.y = at.y;
+      const pad = s.pad !== undefined ? this.pads.get(s.pad) : undefined;
+      if (pad) Object.assign(pad, { x0: s.x, x1: s.x + s.w, y: s.y, cx: s.x + s.w / 2 });
+      if (pad) for (const f of this.fares.list) if (f.pad === pad.id) {
+        f.x += dx;
+        f.y += dy;
+      }
+      if (!b.alive) continue;
+      if (b.landed && b.on === s) {
+        b.x += dx;
+        b.y += dy;
+        continue;
+      }
+      // It moved into the balloon: push the balloon out the shortest way, moving with the block.
+      const box = boxOf(b);
+      if (!(box.l < s.x + s.w && box.r > s.x && box.t < s.y + s.h && box.b > s.y)) continue;
+      const v = (d: number) => d / Math.max(dt, 1e-3);
+      const out = [box.b - s.y, s.y + s.h - box.t, box.r - s.x, s.x + s.w - box.l], least = Math.min(...out);
+      if (least === out[0]) {
+        // Rising under the balloon: it lands, graded on how fast they met. A balloon climbing away is only lifted.
+        if (b.vy >= v(dy)) for (const e of meet(b, s, b.vy - v(dy), Math.abs(b.vx - v(dx)))) this.onFlight(e);
+        else b.y = s.y - BASKET_BOTTOM - (b.gear ? LEGS_DROP : 0) - 0.01;
+      } else if (least === out[1]) [b.y, b.vy] = [s.y + s.h + CROWN + 0.01, Math.max(b.vy, v(dy))];
+      else if (least === out[2]) [b.x, b.vx] = [s.x - HALF_WIDTH - 0.01, Math.min(b.vx, v(dx))];
+      else [b.x, b.vx] = [s.x + s.w + HALF_WIDTH + 0.01, Math.max(b.vx, v(dx))];
+    }
+  }
+
+  /** Whether the tide covers roof `pad` now, or will within `ahead` s. */
+  tideCovers(pad: number, ahead: number) {
+    const w = this.shift?.water, p = this.pads.get(pad);
+    if (!w?.tide || !p) return false;
+    for (let k = 0; k <= ahead; k += 2) if (waterAt(w, this.shiftT + k) < p.y + 2) return true;
+    return false;
+  }
+
+  /** The tide rises and falls. Rising onto the balloon splashes it; covering a roof sends its fares wading off. */
+  private moveTide() {
+    const w = this.shift.water, sea = this.sea, b = this.balloon;
+    if (!w?.tide || !sea) return;
+    sea.y = waterAt(w, this.shiftT);
+    if (b.alive && boxOf(b).b > sea.y) {
+      b.landed = false;
+      b.on = null;
+      b.y = sea.y - BASKET_BOTTOM - (b.gear ? LEGS_DROP : 0) - 0.01;
+      b.vy = -40;
+      const e = hurt(b, 'SPLASH!');
+      if (e) this.onFlight(e);
+    }
+    for (const pad of this.pads.values()) {
+      const covered = this.tideCovers(pad.id, 0);
+      if (covered && !this.flooded.has(pad.id)) {
+        this.flooded.add(pad.id);
+        this.note('flood', { pad: pad.id });
+        this.fx.float(pad.cx, pad.y - 20, 'HIGH TIDE', this.palette.ink);
+        this.sfx.wash();
+      } else if (!covered && this.flooded.delete(pad.id)) this.note('ebb', { pad: pad.id });
+      if (covered) for (const e of this.fares.flooded(pad.id)) this.onFare(e);
+    }
+  }
+
+  /**
+   * A gust: for `warn` s the sheets start to flutter, streaks show which way it will blow and a whoosh rises; then it
+   * pushes the balloon sideways, swelling and dying away. Gusts take turns blowing right and left.
+   */
+  private blowGust() {
+    const g = this.shift.gust;
+    this.wind = this.windSheets = 0;
+    if (!g) return;
+    const t = this.shiftT + g.off, cycle = Math.floor(t / g.period), u = t - cycle * g.period;
+    const dirOf = (c: number) => (c % 2 ? -1 : 1);
+    if (u > g.period - g.warn) {
+      const dir = dirOf(cycle + 1);
+      if (this.gustCycle !== cycle) {
+        this.gustCycle = cycle;
+        this.note('gust-warn', { dir });
+        this.sfx.whoosh();
+        this.fx.float(dir > 0 ? 40 : WIDTH - 40, 56, 'GUST!', this.palette.ink);
+      }
+      this.windSheets = dir * Math.max(0.15, 0.3 * (u - (g.period - g.warn)) / g.warn);
+    } else if (u < g.dur && this.gustCycle === cycle - 1) {
+      const env = Math.sin((Math.PI * u) / g.dur), dir = dirOf(cycle);
+      this.wind = g.force * dir * env;
+      this.windSheets = dir * Math.max(0.3, env);
+    }
   }
 
   /** Legs down, falling toward a roof close below: the band hushes. */
@@ -538,6 +683,11 @@ export class GameScene extends Phaser.Scene {
     this.showBanner('SHIFT CLEAR', `+${pay}`, SHIFT_END);
     this.endT = SHIFT_END;
     this.sfx.clear();
+    // The last gap opens into the fireworks.
+    if (this.shift.finale) {
+      this.finaleT = SHIFT_END + 2.6;
+      this.finaleNext = 0.3;
+    }
     this.fx.burst(b.x, 16, 26, [0xffffff, colour(P.glow), colour(P.clock)], 60, 1);
   }
 
@@ -575,8 +725,11 @@ export class GameScene extends Phaser.Scene {
     if (e.type === 'warn') {
       if (h.type === 'plane') this.sfx.drone();
       else if (h.type === 'geese') this.sfx.honk();
+      else if (h.type === 'diver') this.sfx.squawk();
       else this.sfx.fizz();
     } else if (e.type === 'honk') this.sfx.honk(true);
+    else if (e.type === 'creak') this.sfx.creak();
+    else if (e.type === 'loop') this.sfx.zoom();
     else if (e.type === 'launch') this.sfx.launch();
     else if (e.type === 'burst') {
       this.sfx.burst();
@@ -591,6 +744,7 @@ export class GameScene extends Phaser.Scene {
     const b = this.balloon, t = this.clock, P = this.palette;
     const cam = this.cameras.main, s = this.fx.shake;
     cam.centerOn(WIDTH / 2 + s.x, HEIGHT / 2 + s.y);
+    this.backdrop?.layout(this.shiftT);
     this.backdrop?.update(this.still || this.frozen ? 0 : dt, this.still ? 0 : t, this.gateT);
     const blink = b.safe > 0 && Math.floor(t * 14) % 2 === 0;
     this.view?.draw(b.x, b.y, b.gear, b.alive ? b.heat : 0, { hidden: !b.alive || blink, white: this.flashT > 0, empty: b.gas <= 0 });
@@ -640,8 +794,55 @@ export class GameScene extends Phaser.Scene {
         const img = imgs[0].setVisible(h.state !== 'burst').setPosition(Math.round(h.x), Math.round(h.y));
         if (h.state === 'warn' && !this.still && Math.floor(t * 12) % 2 === 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
         else img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      } else if (h.type === 'diver') {
+        // Eyeing the balloon, it flashes under a ! sign; diving, it folds its wings.
+        const img = imgs[0].setPosition(Math.round(h.x), Math.round(h.y)).setFlipX(h.dir > 0).setScale(1, h.state === 'dive' ? 0.7 : 0.85 + 0.15 * Math.abs(Math.sin(h.ph * 7)));
+        if (h.state === 'warn') {
+          const x = Math.round(h.x), y = Math.round(h.y) - 19;
+          g.fillStyle(colour(P.plateInk), 1).fillRect(x - 3, y, 7, 9);
+          g.fillStyle(0xffffff, 1).fillRect(x - 2, y + 1, 5, 7);
+          g.fillStyle(colour(P.plateInk), 1).fillRect(x, y + 2, 1, 3).fillRect(x, y + 6, 1, 1);
+        }
+        if (h.state === 'warn' && !this.still && Math.floor(t * 12) % 2 === 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        else img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      } else if (h.type === 'stunt') {
+        // Smoke you can see through, then the plane, nose along its loop.
+        for (const p of this.smoke.get(i) ?? []) g.fillStyle(0xffffff, 0.2 * (1 - p.t / 1.6)).fillCircle(p.x, p.y, 1.2 + p.t * 2.2);
+        imgs[0].setPosition(Math.round(h.x), Math.round(h.y)).setRotation(h.heading - Math.PI);
+      } else if (h.type === 'sheet') {
+        const { w, h: ht } = h.def, lean = h.sw * ht * 0.8, flap = this.still ? 0 : Math.sin(h.ph * 9) * Math.abs(h.sw) * 1.5;
+        const x = h.x, y = h.y;
+        g.fillStyle(SHEETS[i % SHEETS.length], 1).beginPath().moveTo(x, y).lineTo(x + w, y).lineTo(x + w + lean, y + ht + flap).lineTo(x + lean, y + ht - flap).closePath().fillPath();
+        g.fillStyle(colour(P.shade), 0.25).beginPath().moveTo(x + w * 0.55, y).lineTo(x + w, y).lineTo(x + w + lean, y + ht + flap).lineTo(x + w * 0.55 + lean, y + ht).closePath().fillPath();
+        g.fillStyle(colour(P.woodDk), 1).fillRect(x + 1, y - 1, 1, 2.5).fillRect(x + w - 2, y - 1, 1, 2.5);
+      } else if (h.type === 'sails') {
+        const cloth = 0xfbf6ee, wood = colour(P.woodDk), len = h.def.len;
+        for (let k = 0; k < 4; k++) {
+          const th = h.a + (k * Math.PI) / 2, c = Math.cos(th), sn = Math.sin(th);
+          const pt = (r: number, o: number) => [h.x + r * c - o * sn, h.y + r * sn + o * c] as const;
+          const [ax, ay] = pt(len, 0);
+          g.lineStyle(1.3, wood, 1).lineBetween(h.x, h.y, ax, ay);
+          const corners = [pt(8, 0.6), pt(len, 0.6), pt(len, 5.5), pt(8, 5.5)];
+          g.fillStyle(cloth, 0.92).beginPath().moveTo(...corners[0]);
+          for (const q of corners.slice(1)) g.lineTo(...q);
+          g.closePath().fillPath();
+          g.lineStyle(0.5, wood, 0.9);
+          for (let r = 8; r <= len; r += 6) g.lineBetween(...pt(r, 0), ...pt(r, 5.5));
+          g.lineBetween(...pt(8, 5.5), ...pt(len, 5.5));
+        }
+        g.fillStyle(wood, 1).fillCircle(h.x, h.y, 2.6);
+        g.fillStyle(colour(P.accent), 1).fillCircle(h.x, h.y, 1);
       }
     });
+
+    // A gust: streaks across the sky the way it blows (faint while it warns).
+    if (this.windSheets && !this.still) {
+      const dir = Math.sign(this.windSheets), a = 0.15 + 0.3 * Math.abs(this.windSheets);
+      for (let k = 0; k < 12; k++) {
+        const x = ((((t * 170 * dir + k * 61) % (WIDTH + 60)) + WIDTH + 60) % (WIDTH + 60)) - 30, y = 30 + ((k * 37) % 160);
+        g.fillStyle(0xffffff, a).fillRect(Math.round(x), y, 12, 0.6);
+      }
+    }
 
     // Passengers on the roofs, with their kind's badge and, for the last fare, an arrow pointing up.
     const m = this.marks.clear();
@@ -754,6 +955,13 @@ export class GameScene extends Phaser.Scene {
     },
     /** Sets the town clock to `secs` into the shift. */
     clockTo: (secs: number) => (this.shiftClock = secs),
+    /** Moves what moves with the shift (blocks, tide, gusts) to `secs` into it. */
+    shiftAt: (secs: number) => {
+      this.shiftT = secs;
+      this.moveBlocks(1 / 60);
+      this.moveTide();
+      this.blowGust();
+    },
     /** Sets the purse, or the balloons left. */
     coins: (n: number) => (this.wallet.coins = n),
     lives: (n: number) => (this.lives = n),

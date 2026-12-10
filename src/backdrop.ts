@@ -3,11 +3,11 @@ import Phaser from 'phaser';
 import { FONT, GATE, RENDER_SCALE as Z, WIDTH } from './config';
 import { glowCanvas, paintShift, rayCanvas, type Painted } from './paint';
 import { PALETTES, type Palette } from './palettes';
-import { padsOf, type Pad, type Shift } from './shifts';
+import { blockAt, padsOf, waterAt, type Block, type Pad, type Shift } from './shifts';
 
 /** Draw order. Sprites, light and text sit above the scenery; the vignette over everything but text. */
 export const DEPTH = {
-  back: 0, sea: 1, balloons: 2, clouds: 3, front: 10, water: 11, rays: 12, windows: 13, bunting: 14, gate: 15,
+  back: 0, sea: 1, balloons: 2, clouds: 3, front: 10, wheel: 10.3, movers: 10.6, tide: 10.8, water: 11, rays: 12, windows: 13, bunting: 14, gate: 15,
   padLamps: 16, padNumbers: 17, beam: 18, banner: 20, sprites: 30, light: 40, vignette: 50, text: 60,
 } as const;
 
@@ -39,6 +39,10 @@ export class Backdrop {
   private puffs: Phaser.GameObjects.Image[] = [];
   private rays: Phaser.GameObjects.Image[] = [];
   private lamps: { img: Phaser.GameObjects.Image; pad: Pad }[] = [];
+  /** Moving blocks: the image, and its pad's number and lamp if it's a pad. */
+  private movers: { block: Block; img: Phaser.GameObjects.Image; ox: number; oy: number; label: Phaser.GameObjects.Text | null }[] = [];
+  private wheel: Phaser.GameObjects.Graphics | null = null;
+  private tide: Phaser.GameObjects.Graphics | null = null;
 
   constructor(private scene: Phaser.Scene, readonly shift: Shift, private still: boolean) {
     const P = (this.palette = PALETTES[shift.tod]);
@@ -74,15 +78,68 @@ export class Backdrop {
     this.gateRays = keep(scene.add.graphics().setDepth(DEPTH.gate).setBlendMode(Phaser.BlendModes.ADD));
     this.gateGlow = keep(addGlow(scene, (GATE.x0 + GATE.x1) / 2, 16, 30, 0xfff3c8, 0, DEPTH.gate));
     p.puffs.forEach((c, i) => this.puffs.push(keep(scene.add.image(0, 0, texture(`puff${i}`, c.canvas)).setOrigin(0).setScale(1 / Z).setDepth(DEPTH.gate))));
+    if (shift.blocks.some((b) => b.move?.type === 'wheel')) this.wheel = keep(scene.add.graphics().setDepth(DEPTH.wheel));
+    if (shift.water?.tide) this.tide = keep(scene.add.graphics().setDepth(DEPTH.tide));
+    const labels = new Map<number, Phaser.GameObjects.Text>();
     for (const pad of this.pads.values()) {
       if (P.bulbs) this.lamps.push({ img: keep(addGlow(scene, pad.cx, pad.y + 12, 12, LAMP, 0.3, DEPTH.padLamps)), pad });
       const gas = pad.id === 0;
-      keep(scene.add.text(pad.cx, pad.y + 12.9, gas ? 'GAS' : String(pad.id), { fontFamily: FONT, fontSize: `${gas ? 6 : 8}px`, color: P.plateInk, resolution: Z })
-        .setOrigin(0.5).setDepth(DEPTH.padNumbers));
+      labels.set(pad.id, keep(scene.add.text(pad.cx, pad.y + 12.9, gas ? 'GAS' : String(pad.id), { fontFamily: FONT, fontSize: `${gas ? 6 : 8}px`, color: P.plateInk, resolution: Z })
+        .setOrigin(0.5).setDepth(DEPTH.padNumbers)));
     }
+    p.movers.forEach((m, i) => {
+      const img = keep(scene.add.image(0, 0, texture(`mover${i}`, m.canvas)).setOrigin(0).setScale(1 / Z).setDepth(DEPTH.movers));
+      this.movers.push({ block: m.block, img, ox: m.ox, oy: m.oy, label: m.block.pad !== undefined ? labels.get(m.block.pad) ?? null : null });
+    });
     if (p.beam && P.lit) keep(addGlow(scene, p.beam[0], p.beam[1], 14, 0xffe2a0, 0.5, DEPTH.beam));
     layer('vignette', p.vignette, DEPTH.vignette);
+    this.layout(0);
     this.update(0, 0, 0);
+  }
+
+  /**
+   * Puts the pieces that move with the shift's clock where they are `t` s in: moving blocks with their numbers, the big
+   * wheel turning, and the tide. Pads and solids follow the same `blockAt` and `waterAt`, so drawn and solid agree.
+   */
+  layout(t: number) {
+    for (const m of this.movers) {
+      const at = blockAt(m.block, t);
+      m.img.setPosition(at.x + m.ox, at.y + m.oy);
+      m.label?.setPosition(at.x + m.block.w / 2, at.y + 12.9);
+    }
+    for (const l of this.lamps) if (l.pad.block.move) l.img.setPosition(l.pad.cx, l.pad.y + 12);
+    if (this.wheel) this.drawWheel(t);
+    if (this.tide) {
+      const P = this.palette, y = waterAt(this.shift.water!, t), g = this.tide.clear();
+      if (y < 214) {
+        g.fillStyle(colour(P.sea[1]), 0.88).fillRect(0, y, WIDTH, 240 - y);
+        g.fillStyle(colour(P.sea[0]), 0.5).fillRect(0, y, WIDTH, 3);
+        g.fillStyle(0xffffff, 0.75);
+        for (let x = 0; x < WIDTH; x += 3) g.fillRect(x, y - 0.4 + Math.sin(x * 0.3 + t * 2.4) * 0.5, 2.2, 0.8);
+      }
+    }
+  }
+
+  /** The big wheel: legs down to the pier, a rim, spokes and lamps, turning with its cabins. */
+  private drawWheel(t: number) {
+    const P = this.palette, g = this.wheel!.clear();
+    const m = this.shift.blocks.find((b) => b.move?.type === 'wheel')!.move as Extract<Block['move'], { type: 'wheel' }>;
+    const { cx, cy, r } = m, a = (2 * Math.PI * t) / m.period, frame = colour(P.plateInk), base = 198;
+    g.lineStyle(2.2, frame, 1).lineBetween(cx, cy, cx - 26, base).lineBetween(cx, cy, cx + 26, base);
+    g.lineStyle(0.8, frame, 1).lineBetween(cx - 13, (cy + base) / 2, cx + 13, (cy + base) / 2);
+    g.lineStyle(0.6, colour(P.dim), 0.9);
+    for (let k = 0; k < 12; k++) {
+      const th = a + (k * Math.PI) / 6;
+      g.lineBetween(cx, cy, cx + r * Math.cos(th), cy + r * Math.sin(th));
+    }
+    g.lineStyle(1.4, colour(P.dim), 1).strokeCircle(cx, cy, r);
+    g.lineStyle(0.6, colour(P.dim), 0.8).strokeCircle(cx, cy, r - 5);
+    for (let k = 0; k < 24; k++) {
+      const th = a + (k * Math.PI) / 12;
+      g.fillStyle(0xffe7a8, 0.6 + 0.4 * Math.sin(t * 3 + k)).fillCircle(cx + r * Math.cos(th), cy + r * Math.sin(th), 0.8);
+    }
+    g.fillStyle(frame, 1).fillCircle(cx, cy, 3.5);
+    g.fillStyle(colour(P.accent), 1).fillCircle(cx, cy, 1.6);
   }
 
   /** Moves the live pieces on by `dt` seconds; `t` is the scene clock and `gateT` how far the gap has opened (0 to 1). */

@@ -64,7 +64,7 @@ const kit = await evaluate(`(() => { const s = ${S}; const p = s.pickups.find((p
 check('a sewing kit mends a patch', kit === 2, String(kit));
 
 // Shift 5 (Lighthouse Point): the biplane warns, then crosses its lane.
-await reset(1);
+await reset(4);
 await evaluate(`(() => { const s = ${S}; s.dev.place(30, 150, { gear: true, heat: 0.39 }); const h = s.hazards.find((h) => h.type === 'plane'); h.state = 'idle'; h.st = 0; s.dev.step(0.05); })()`);
 const warned = await evaluate(`(() => { const h = ${S}.hazards.find((h) => h.type === 'plane'); return { state: h.state, x: h.x, dir: h.dir }; })()`);
 check('the biplane warns before it comes: an edge arrow and its engine\'s drone', warned.state === 'warn' && (await count('drone')) > 0, JSON.stringify(warned));
@@ -81,7 +81,7 @@ check('then it flies the lane and knocks a balloon in its way', (await last('hur
 await shot('2-plane');
 
 // Shift 11 (Firework Pier): the geese honk and cross; a firework fizzes, climbs and bursts.
-await reset(2);
+await reset(10);
 await evaluate(`(() => { const s = ${S}; s.dev.place(208, 150, { gear: true, heat: 0.39 }); const h = s.hazards.find((h) => h.type === 'geese'); h.st = 0; s.dev.step(0.05); })()`);
 check('the geese honk and an arrow blinks before they cross', (await evaluate(`${S}.hazards.find((h) => h.type === 'geese').state`)) === 'warn' && (await count('honk')) > 0);
 const geese = await evaluate(`(() => { const s = ${S}; const h = s.hazards.find((h) => h.type === 'geese'); s.dev.step(1.6); return { state: h.state, x: h.x, y: h.y, dir: h.dir }; })()`);
@@ -101,7 +101,7 @@ const early = await burstAt(0.34), spread = await burstAt(0.1);
 check('a burst hits only as far as its ring has spread', early === null && spread === 'OUCH!', JSON.stringify({ early, spread }));
 
 // Couriers and bakers wear their badges; the HUD shows the streak.
-await reset(2);
+await reset(10);
 await evaluate(`(() => { const s = ${S}; s.dev.calm(); s.dev.fare('courier', 2, 3); s.dev.fare('baker', 3, 1); s.wallet.streak = 2; s.dev.step(0.3); })()`);
 await sleep(300);
 check('the HUD shows the streak multiplier', await evaluate(`${game}.scene.getScene('hud').streak.visible && ${game}.scene.getScene('hud').streak.text === '×2'`));
@@ -129,7 +129,7 @@ check('up through the gap: SHIFT CLEAR, the fare pays and the gas left is a bonu
 await shot('9-shift-clear');
 await evaluate(`${S}.dev.step(3.1)`);
 const after = await evaluate(`({ coins: ${S}.wallet.coins, shift: ${S}.shiftIndex, n: ${S}.shift.n, alive: ${S}.balloon.alive })`);
-check('then the next shift loads, with the coins kept', after.shift === before.shift + 1 && after.n === 5 && after.coins === before.coins + clear.pay && after.alive, JSON.stringify({ before, after }));
+check('then the next shift loads, with the coins kept', after.shift === before.shift + 1 && after.n === 2 && after.coins === before.coins + clear.pay && after.alive, JSON.stringify({ before, after }));
 
 const want = ['coin', 'mend', 'drone', 'honk', 'fizz', 'launch', 'burst', 'gate', 'clear'];
 const counts = await evaluate(`${S}.sfx.counts`);

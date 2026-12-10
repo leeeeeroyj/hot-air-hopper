@@ -36,10 +36,10 @@ await shot('2-shift1-banner');
 await sleep(2600);
 await shot('3-shift1');
 
-// The other two sample shifts paint too, and swapping shifts frees the old scenery's textures.
+// The other two sample shifts (5 and 11) paint too, and swapping shifts frees the old scenery's textures.
 const count = () => evaluate(`${game}.textures.getTextureKeys().filter((k) => k.startsWith('bd')).length`);
 const n1 = await count();
-for (const [i, name] of [[1, 'shift5'], [2, 'shift11']]) {
+for (const [i, name] of [[4, 'shift5'], [10, 'shift11']]) {
   await evaluate(`${scene}.loadShift(${i})`);
   await sleep(3200);
   await shot(`4-${name}`);
