@@ -17,16 +17,17 @@ export const BACKGROUND = '#1e1840';
 export const FONT = '"Fredoka", system-ui, sans-serif';
 export const FONT_TITLE = '"Mochiy Pop One", system-ui, sans-serif';
 
-/** One 16 px sprite per slot, exported by tools/sprites.py to assets/sprites/<slot>.png. */
+/** One sprite per slot in assets/sprites/<slot>.png: 16 px from tools/sprites.py, but the balloon and the patch are
+ * drawn by tools/draw_sprites.py. */
 export const SPRITES = ['balloon', 'tourist', 'courier', 'baker', 'gull', 'goose', 'plane', 'rocket', 'kite', 'coin', 'patch', 'gas'] as const;
 
 /** The gap in the cloud ceiling that opens for the last fare, game px. */
 export const GATE = { x0: 188, x1: 228 };
 
-/** The balloon's collision box about its centre, game px: half its width, the crown above, the basket below. */
+/** The balloon's collision box about its position, game px: half its width, the crown above, the basket below. */
 export const HALF_WIDTH = 7;
-export const CROWN = 8;
-/** The basket's bottom sits this far below the balloon sprite's centre; the legs add LEGS_DROP more. */
+export const CROWN = 12;
+/** The basket's bottom sits this far below the balloon's position; the legs add LEGS_DROP more. */
 export const BASKET_BOTTOM = 8;
 export const LEGS_DROP = 3;
 
@@ -131,8 +132,9 @@ export const TEXT = {
   outline: '#2a2448',
 };
 
-/** Pickups: a lucky coin, and a sewing kit that mends a patch. Picked up within `radius` px of the balloon's centre. */
-export const PICKUPS = { coin: 5, radius: 10 };
+/** Pickups: a lucky coin, and a sewing kit that mends a patch. Picked up within `radius` px of the balloon's middle,
+ * `rise` px above its position. */
+export const PICKUPS = { coin: 5, radius: 10, rise: 3 };
 
 /** Hazards that cross on lanes warn first: an arrow at the edge they'll come in from, and a sound. */
 export const LANES = { planeWarn: 1.5, geeseWarn: 1.4 };

@@ -1,6 +1,7 @@
 // The player's balloon on screen: the pixel sprite, its landing legs and the burner's glow.
 import Phaser from 'phaser';
 import { addGlow, DEPTH } from './backdrop';
+import { BASKET_BOTTOM } from './config';
 
 export interface Basket {
   /** The basket's main tone and its darkest edge. */
@@ -16,10 +17,11 @@ const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => v.
  */
 export function basketColours(image: CanvasImageSource & { width: number; height: number }): Basket {
   const c = document.createElement('canvas');
-  c.width = c.height = 16;
+  c.width = image.width;
+  c.height = image.height;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(image, 0, 0);
-  const d = g.getImageData(0, 12, 16, 4).data, count = new Map<string, number>();
+  const d = g.getImageData(0, image.height - 4, image.width, 4).data, count = new Map<string, number>();
   let dark = '#3a2418', darkest = Infinity;
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 128) continue;
@@ -43,7 +45,9 @@ export class BalloonView {
   constructor(scene: Phaser.Scene) {
     this.basket = basketColours(scene.textures.get('balloon').getSourceImage() as HTMLImageElement);
     this.legs = scene.add.graphics().setDepth(DEPTH.sprites);
+    // The basket's bottom row sits just above BASKET_BOTTOM, whatever the sprite's height.
     this.sprite = scene.add.image(0, 0, 'balloon').setDepth(DEPTH.sprites + 1);
+    this.sprite.setOrigin(0.5, (this.sprite.height - BASKET_BOTTOM) / this.sprite.height);
     this.glow = addGlow(scene, 0, 0, 10, BURNER, 0, DEPTH.light);
   }
 
@@ -61,11 +65,11 @@ export class BalloonView {
       // Two splayed legs with skids: the dark edge round the outside, the basket's tone inside.
       const { main, dark } = this.basket, c = (s: string) => parseInt(s.slice(1), 16);
       g.fillStyle(c(dark), 1);
-      g.fillRect(X - 3, Y + 8, 1, 1).fillRect(X - 4, Y + 9, 1, 1).fillRect(X + 2, Y + 8, 1, 1).fillRect(X + 3, Y + 9, 1, 1);
-      g.fillRect(X - 7, Y + 10, 6, 1).fillRect(X + 1, Y + 10, 6, 1);
+      g.fillRect(X - 4, Y + 8, 1, 1).fillRect(X - 5, Y + 9, 1, 1).fillRect(X + 3, Y + 8, 1, 1).fillRect(X + 4, Y + 9, 1, 1);
+      g.fillRect(X - 8, Y + 10, 6, 1).fillRect(X + 2, Y + 10, 6, 1);
       g.fillStyle(c(main), 1);
-      g.fillRect(X - 2, Y + 8, 1, 1).fillRect(X - 3, Y + 9, 1, 1).fillRect(X + 1, Y + 8, 1, 1).fillRect(X + 2, Y + 9, 1, 1);
-      g.fillRect(X - 6, Y + 10, 4, 1).fillRect(X + 2, Y + 10, 4, 1);
+      g.fillRect(X - 3, Y + 8, 1, 1).fillRect(X - 4, Y + 9, 1, 1).fillRect(X + 2, Y + 8, 1, 1).fillRect(X + 3, Y + 9, 1, 1);
+      g.fillRect(X - 7, Y + 10, 4, 1).fillRect(X + 3, Y + 10, 4, 1);
     }
     const r = 10 + heat * 10;
     this.glow.setPosition(x, y + 1).setDisplaySize(r * 2, r * 2).setTint(empty ? EMBERS : BURNER).setAlpha(heat > 0.05 && !hidden ? 0.42 * heat : 0);

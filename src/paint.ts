@@ -478,11 +478,11 @@ function paintKiosk(g: G, b: Block, P: Palette, rnd: Rnd) {
 function paintTower(g: G, b: Block, P: Palette, big: boolean, out: Painted) {
   const { x, y, w, h } = b, cx = x + w / 2;
   const band = big ? 14 : 10;
-  for (let k = y + 12; k < y + h; k += band) { g.fillStyle = Math.round((k - y - 12) / band) % 2 ? P.awB : '#fbf6ee'; g.fillRect(x + 1, k, w - 2, Math.min(band, y + h - k)); }
+  for (let k = y + 12; k < y + h; k += band) { g.fillStyle = Math.round((k - y - 12) / band) % 2 ? P.awB : '#fbf6ee'; g.fillRect(x, k, w, Math.min(band, y + h - k)); }
   const lx = sunLeft(P);
   const cyl = g.createLinearGradient(x, 0, x + w, 0);
   cyl.addColorStop(0, rgba(P.shade, lx ? 0.05 : 0.4)); cyl.addColorStop(lx ? 0.3 : 0.7, 'rgba(255,255,255,0.25)'); cyl.addColorStop(1, rgba(P.shade, lx ? 0.45 : 0.05));
-  g.fillStyle = cyl; g.fillRect(x + 1, y + 12, w - 2, h - 12);
+  g.fillStyle = cyl; g.fillRect(x, y + 12, w, h - 12);
   for (let k = y + 22; k < y + h - 10; k += big ? 22 : 18) { g.fillStyle = P.glass; g.fillRect(cx - 1, k, 2, 3); g.fillStyle = P.stone; g.fillRect(cx - 1.4, k + 3, 2.8, 0.5); }
   // gallery, lamp room and cap
   g.fillStyle = P.woodDk; g.fillRect(x, y + 10, w, 2.2); g.fillStyle = rgba('#ffffff', 0.4); g.fillRect(x, y + 10, w, 0.5);

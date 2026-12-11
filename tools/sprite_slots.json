@@ -1,5 +1,6 @@
 {
   "balloon": {
+    "drawn": true,
     "subjects": [
       "hot air balloon"
     ],
@@ -179,6 +180,7 @@
     "chosen": 270001
   },
   "patch": {
+    "drawn": true,
     "subjects": [
       "sewing kit",
       "cloth patch"

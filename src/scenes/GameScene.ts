@@ -48,7 +48,7 @@ const STEP = 1 / 60;
 const four = (n: number) => String(Math.max(0, Math.floor(n))).padStart(4, '0');
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Words over the balloon rise from this far above it: clear of the passenger's bubble. */
-const WORDS = 30;
+const WORDS = 36;
 const INK = 0x120d24;
 
 /**
@@ -493,7 +493,7 @@ export class GameScene extends Phaser.Scene {
     // Pickups: a lucky coin, or a sewing kit that mends a patch.
     if (b.alive) {
       for (const p of [...this.pickups]) {
-        if (Math.hypot(p.x - b.x, p.y - b.y) >= PICKUPS.radius) continue;
+        if (Math.hypot(p.x - b.x, p.y - (b.y - PICKUPS.rise)) >= PICKUPS.radius) continue;
         this.pickups.splice(this.pickups.indexOf(p), 1);
         p.img.destroy();
         if (p.kind === 'coin') {
@@ -562,7 +562,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (input.down) {
-        if (Math.random() < 0.3) this.fx.part(b.x + rand(-2, 2), b.y - 8, rand(-6, 6), rand(-20, -10), 0.4, 0xffffff);
+        if (Math.random() < 0.3) this.fx.part(b.x + rand(-2, 2), b.y - 14, rand(-6, 6), rand(-20, -10), 0.4, 0xffffff);
         if ((this.ventT -= dt) <= 0) {
           this.ventT = 0.14;
           this.sfx.vent();
@@ -958,9 +958,9 @@ export class GameScene extends Phaser.Scene {
       this.bubbles.delete(id);
     }
     const r = this.fares.rider;
-    if (r && b.alive) this.riderBubble?.show(b.x, b.y - 14, r.text, r.roof);
+    if (r && b.alive) this.riderBubble?.show(b.x, b.y - 20, r.text, r.roof);
     else this.riderBubble?.hide();
-    if (b.alive && this.fares.carry && !blink) drawBadge(m, this.fares.carry.kind, b.x + 8, b.y - 8);
+    if (b.alive && this.fares.carry && !blink) drawBadge(m, this.fares.carry.kind, b.x + 8, b.y - 15);
 
     // Descent chevrons beside a falling balloon with its legs down: one, two or three by speed, and a ! when it's hard.
     if (b.alive && b.gear && !b.landed && b.vy > 0) {

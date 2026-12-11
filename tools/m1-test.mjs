@@ -19,7 +19,9 @@ const widths = await evaluate(`(() => { const c = document.createElement('canvas
   const latin = 'HOT AIR HOPPER Harbour Wall 0123456789 · × … – “”';
   return { text: [w('16px "Fredoka", monospace', latin), w('16px "Fredoka", serif', latin)], mochiy: [w('16px "Mochiy Pop One", monospace', latin), w('16px "Mochiy Pop One", serif', latin)] }; })()`);
 check('both fonts draw their own letters', widths.text[0] === widths.text[1] && widths.mochiy[0] === widths.mochiy[1], JSON.stringify(widths));
-check('every sprite loaded at 16 × 16', await evaluate(`${JSON.stringify(SPRITES)}.every((k) => { const i = ${game}.textures.get(k).getSourceImage(); return i.width === 16 && i.height === 16; })`));
+// Library sprites are 16 × 16; the balloon and the patch are drawn by tools/draw_sprites.py at their own sizes.
+const SIZES = { balloon: [16, 22], patch: [10, 10] };
+check('every sprite loaded at its size', await evaluate(`${JSON.stringify(SPRITES)}.every((k) => { const i = ${game}.textures.get(k).getSourceImage(), [w, h] = ${JSON.stringify(SIZES)}[k] ?? [16, 16]; return i.width === w && i.height === h; })`));
 const layers = await evaluate(`${game}.textures.getTextureKeys().filter((k) => /^bd\\d+-(back|front|vignette)$/.test(k)).map((k) => { const i = ${game}.textures.get(k).getSourceImage(); return k + ' ' + i.width + 'x' + i.height; })`);
 check('the title paints Harbour Wall at the render scale (1664 × 912)', layers.length === 3 && layers.every((l) => l.endsWith('1664x912')), JSON.stringify(layers));
 

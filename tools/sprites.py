@@ -13,6 +13,7 @@ Usage (stdlib only, run from anywhere):
 
 Slots live in tools/sprite_slots.json: {"slot": {"subjects": [...], "picks": [ids], "chosen": id}}.
 A slot with "strip": true exports every pick as one row of 16 px frames (assets/sprites/<slot>.png), for variants.
+A slot with "drawn": true keeps its candidates but not its asset, which tools/draw_sprites.py draws instead.
 "browse" (default 48) caps how many sprites per subject the contact sheet shows.
 """
 import base64, gzip, json, os, struct, sys, urllib.request, zlib
@@ -174,7 +175,7 @@ def build(catalog):
             data = png(16, 16, catalog.rgba(sprite))
             with open(os.path.join(folder, f"{sprite}.png"), "wb") as handle:
                 handle.write(data)
-            if sprite == chosen:
+            if sprite == chosen and not slot.get("drawn"):
                 with open(os.path.join(assets, f"{name}.png"), "wb") as handle:
                     handle.write(data)
             entries.append({"id": sprite, "subject": catalog.subject_of(sprite),

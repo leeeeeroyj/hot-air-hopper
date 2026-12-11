@@ -119,17 +119,18 @@ src/
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
   scenes/            the title, the game and the HUD
-assets/sprites/      the game's 16 × 16 sprites
+assets/sprites/      the game's sprites
 assets/fonts/        Mochiy Pop One and Fredoka, with their licences
 design/              concept sheet and build plan
 tools/sprites.py     sprite search and export script
+tools/draw_sprites.py  draws the taxi balloon and the patch
 tools/cdp.mjs        shared headless Chrome harness for the tests
 tools/*-test.mjs     headless Chrome checks
 ```
 
 ## Credits
 
-- **Sprites:** from the CC0 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) collection of AI-generated pixel art, found with [Pixel Search](https://huggingface.co/spaces/cfahlgren1/pixel-search).
+- **Sprites:** from the CC0 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) collection of AI-generated pixel art, found with [Pixel Search](https://huggingface.co/spaces/cfahlgren1/pixel-search). The taxi balloon and the patch are drawn by `tools/draw_sprites.py`.
 - **Music and sound:** composed in code for the game, and played live in the browser.
 - **Fonts:** [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) by the Mochiypop Project Authors and [Fredoka](https://fonts.google.com/specimen/Fredoka) by the Fredoka Project Authors (both SIL Open Font License; the game ships Latin subsets).
 - **Engine:** [Phaser](https://phaser.io/).
