@@ -2,7 +2,7 @@
 
 **The only taxi at the seaside festival is a hot-air balloon.** An original arcade game inspired by the mechanics of *Space Taxi* (John F. Kutcher, Muse Software, 1984). You fly a festival balloon on one fixed screen per shift, set the basket down on numbered rooftops, and carry tourists, couriers and bakers across a harbour town before their tip drains away. Gulls, geese, biplanes, kites and fireworks share the sky. When the last fare of a shift asks to go up, the clouds part and you take them through.
 
-Status: **Milestone 3 built and verified** (see Status at the end). The concept sheet is `design/concept-sheet.html` (built from `concept-sheet.template.html` by `python3 -I tools/sprites.py build`) and is published as a private artifact: https://claude.ai/artifact/HmZXnynAfENG2fYmXttPGh
+Status: **All eight milestones built and verified** (see Status at the end). The concept sheet is `design/concept-sheet.html` (built from `concept-sheet.template.html` by `python3 -I tools/sprites.py build`) and is published as a private artifact: https://claude.ai/artifact/HmZXnynAfENG2fYmXttPGh
 
 ## The original, researched (A2)
 
@@ -41,14 +41,14 @@ Sources: [Wikipedia](https://en.wikipedia.org/wiki/Space_Taxi), [C64-Wiki](https
 
 **An expert's path:** fly legs-up and fast, feather the burner just above the roof, drop the legs a breath before touchdown, take couriers and bakers, collect coins, keep the streak at ×4, clear the shift long before the clock strikes.
 
-## Philosophy checklist (1.7), at the review gate
+## Philosophy checklist (1.7), at the review gate, checked again at milestone 8
 
-- [x] **A beginner within a minute:** one stick and one button. The first shift has two kites, one gull and big roofs; falling with the legs down and no vent is never fatal (terminal speed 69 px/s, under the 75 hard-landing line), and the bubble always says where to go.
-- [x] **Depth for experts:** burner timing against the lag, leg timing, feather landings, fare choice, streaks, coin routes, finishing before the clock.
+- [x] **A beginner within a minute:** one stick and one button. The first shift has two kites, one gull and big roofs; falling with the ropes down and no vent is never fatal (terminal speed 62 / 0.9 ≈ 69 px/s, under the 75 hard-landing line), and the bubble always says where to go.
+- [x] **Depth for experts:** burner timing against the lag, rope timing, feather landings, fare choice, streaks, coin routes, finishing before the clock.
 - [x] **Risk and reward close together:** every fare is a 5–15 second bet between speed and landing quality; couriers and bakers make the stakes the player's choice.
-- [x] **Simple controls, open to mastery:** burner, fans, vent, legs. The mastery is in timing.
-- [x] **Rebuilt, not copied:** new setting, characters, layouts and music; the burner lag, graded landings, trim legs, fare kinds, streaks, the town clock and patches replace the original's one-touch deaths.
-- [x] **Every system serves the player:** descent chevrons and the fare HUD show the state; everything that flies in warns first with an edge arrow and a sound; the clock ends a shift without costing a balloon.
+- [x] **Simple controls, open to mastery:** burner, fans, vent, ropes. The mastery is in timing.
+- [x] **Rebuilt, not copied:** new setting, characters, layouts and music, and a taxi balloon drawn for the game; the burner lag, graded landings, trim ropes, fare kinds, streaks, the town clock and patches replace the original's one-touch deaths.
+- [x] **Every system serves the player:** descent chevrons, the ropes and the fare HUD show the state; everything that flies in warns first with an edge arrow and a sound; the clock ends a shift without costing a balloon.
 - [x] **Feels good:** the burner roar and glow, a chime on a feather landing, a band that hushes on final approach, babble voices. The mockup already has the sound.
 - [x] **Failure is quick and fair:** a scrape costs a patch and blinks you safe for 1.2 s; a pop respawns you on roof 1; the fare parachutes home rather than being lost.
 
@@ -247,7 +247,7 @@ At milestone 3: every hazard that isn't always on screen warns by shape and soun
 
 At milestone 4: every new hazard warns or is always in view. The diving gull squawks and flashes under a ! before it dives; a gust whooshes, streaks the sky and stirs the sheets before it blows; the sails, the stunt planes and the tide move slowly and in plain sight. Splashing in the sea costs a patch, not a balloon. The clock costs no balloon, only the shift's bonus, so a slow shift is a smaller score rather than a loss. The reachability check proves every pad on every shift can be reached from roof 1 and landed on at a feather and at a 60 px/s free fall.
 
-## Status (2026-12-10: milestone 8 in progress)
+## Status (2026-12-10: milestone 8 built and verified)
 
 - **Done (milestone 1 and 2):** the skeleton, publishing, the flight model, tourists, kites and gulls, the HUD, sound and the band; see the Decisions above and the git history.
 - **Done (milestone 3):** couriers (fast-draining tips) and bakers (a doubled tip for a feather, squashed by a bump or scrape) with badges; streaks to ×4, shown in the HUD; the biplane and the geese on their lanes after an edge arrow, a drone and honks; fireworks that fizz with a dotted column, launch and burst; lucky coins (+5) and sewing kits (mend a patch); the quota of six and the "Up, please" fare; the cloud gap opening and closing; SHIFT CLEAR with the gas bonus, and the next shift. New sounds: coin, mend, drone, honk, fizz, launch, burst, the clouds parting, shift clear. Dev hooks `dev.carry` and `dev.gate`.
@@ -262,4 +262,6 @@ At milestone 4: every new hazard warns or is always in view. The diving gull squ
 - **Done (milestone 7):** `?attract` demos flown by the pilot, seeded; `attract-test` passing; the Arcadia entry with its still and phone loop.
 - **Verified (milestone 7):** `attract-test` 14/14 twice (play at 1.8–1.9 s; the burner lit near a hazard at 3.9 s; at most 2 s still; a second demo started; no sound or AudioContext; keys, a click and a gamepad change nothing, and the gamepad is never read; localStorage untouched; heap +7.5 % from 10 s to 60 s; the full game at 320 × 176 and 832 × 456), with `m1` 13/13, `m2` 34/34, `m3` 25/25, `m4` 21/21, `m5` 20/20, `m6` 26/26 and `pause-hi` 20/20.
 - **Milestone 8 so far:** the user is happy with the music. The taxi balloon and patch, mooring ropes for the legs, and the tower fixes (see Decisions); all suites pass (`m1` 13/13, `m2` 34/34, `m3` 25/25, `m4` 21/21, `m5` 20/20, `m6` 26/26, `pause-hi` 20/20, `attract` 14/14).
-- **Next:** the rest of milestone 8: the philosophy checklist, the final README and hero screenshot, and balance from the user's play.
+- **Done (milestone 8):** the philosophy checklist checked again (it all holds; the numbers are unchanged, and the legs are ropes now); the README current, with a new hero screenshot of the title and the taxi; Arcadia's still and loop re-recorded with the taxi and its ropes. Balance: the user played through the polish and asked for no changes ("things look good"), so the clock (150 s) and six fares per shift stay.
+- **Left for the user, if wanted:** Arcadia's live demo on a desktop browser (headless Chrome couldn't trigger its mouse-only path); a parked basket sitting right on the roof instead of 3 px up on its ropes (the landing tests' numbers would need retuning).
+- **Known flake:** `m6-test`'s "pushed left" check gives the fans 0.5 s of real time, so it can fail on the first run after a source change, when Vite is slower; it passes on a rerun.

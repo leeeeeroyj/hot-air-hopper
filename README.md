@@ -14,7 +14,7 @@ An arcade game about flying a hot-air balloon taxi over a harbour town on festiv
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![Hot Air Hopper's title over Harbour Wall on a festival morning: a pastel harbour town under a bank of cloud, a red-and-white beacon, bunting strung between the rooftops, festival balloons drifting in a lilac sky, and the player's red balloon taxi floating in front of the town. Numbered signs mark the three houses you land on, and a striped kiosk marked GAS stands on the quay](docs/screenshot.png)
+![Hot Air Hopper's title over Harbour Wall on a festival morning: a pastel harbour town under a bank of cloud, a red-and-white beacon, bunting strung between the rooftops, festival balloons drifting in a lilac sky, and the player's yellow balloon taxi, with a checker band round it, floating beside the beacon. Numbered signs mark the three houses you land on, and a striped kiosk marked GAS stands on the quay](docs/screenshot.png)
 
 </div>
 
