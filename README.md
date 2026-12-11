@@ -23,7 +23,7 @@ An arcade game about flying a hot-air balloon taxi over a harbour town on festiv
 Hot Air Hopper is an original arcade game inspired by the mechanics of *Space Taxi* (John F. Kutcher, Muse Software, 1984). The game is being built in the open; this is how it plays today.
 
 - **A balloon, not a rocket.** The burner heats the envelope, so the balloon answers it a moment late: you fire early to stop a fall, and ease off early to stop a climb. Two little fans push you sideways and a vent lets air out.
-- **Landing legs that trim the fans.** Lower the legs to land; with them down the fans only nudge you, so line up first. Come down with them up and you bump the basket.
+- **Mooring ropes that trim the fans.** Drop the ropes to land; with them down the fans only nudge you, so line up first. Come down with them up and you bump the basket.
 - **Graded landings.** Chevrons beside the basket count your falling speed. A feather landing pays the tip half again; a soft one pays it all; a bump pays three quarters; a hard landing bounces you off and costs a patch.
 - **Fares on the roofs.** A passenger appears on a numbered roof and hails you. Land on their roof and they walk to the basket and ask for another roof by number. Their tip drains while they ride, so fly straight there. Keep someone waiting too long and they give up; whizz past them and they duck and fine you 2 coins.
 - **Three kinds of passenger.** Tourists are easy-going. Couriers tip big, but their tip drains three times as fast. Bakers carry a cake: a feather landing doubles their tip, and a bump or a scrape on the way squashes it to nothing.
@@ -73,14 +73,14 @@ If your system asks for reduced motion, the screen doesn't shake or roll, nothin
 | Burner | ↑ or W | Left stick up or D-pad up | Hold **BURN** |
 | Fans | ← → or A D | Left stick or D-pad | Left thumb: push left or right |
 | Vent | ↓ or S | Left stick down or D-pad down | Left thumb: push down |
-| Legs up and down | Space, X or Enter | A | Tap **LEGS** |
+| Ropes up and down | Space, X or Enter | A | Tap **ROPES** |
 | Sound on and off | M, or click the speaker | Y | Tap the speaker, top right |
 | Start | Enter or Space, or click **START** | A or Start | Tap the screen |
 | Pause | P or Esc, or click **II** | Start or Back | Tap **II**, top right |
 | Menus: choose | ↑ ↓ or W S | Left stick or D-pad | |
 | Menus: pick | Enter or Space, or click the button | A | Tap the button |
 
-On a phone, play it sideways. The stick appears wherever your left thumb lands and follows it if it wanders. BURN and LEGS sit under your right thumb: a touch anywhere on the right takes the nearer one, and a thumb on BURN keeps burning wherever it slides. Each button is filled while it's on. Switching to another tab, or turning the phone upright, pauses the game too. In the pause menu, P, Start or **II** resumes, and Esc or Back goes to the title. Controllers show up once you press a button.
+On a phone, play it sideways. The stick appears wherever your left thumb lands and follows it if it wanders. BURN and ROPES sit under your right thumb: a touch anywhere on the right takes the nearer one, and a thumb on BURN keeps burning wherever it slides. Each button is filled while it's on. Switching to another tab, or turning the phone upright, pauses the game too. In the pause menu, P, Start or **II** resumes, and Esc or Back goes to the title. Controllers show up once you press a button.
 
 ## Run it locally
 
@@ -102,20 +102,20 @@ src/
   config.ts          sizes, fonts and the sprite list
   palettes.ts        the colours of morning, afternoon and evening
   shifts.ts          the twelve shifts: houses, pads, tricks, bunting and the rest
-  balloon.ts         the flight model: heat lag, legs, collisions, landings, patches
+  balloon.ts         the flight model: heat lag, ropes, collisions, landings, patches
   fares.ts           passengers: hailing, boarding, riding, paying
   hazards.ts         kites, gulls, biplanes, geese, fireworks, sheets, sails and stunt planes
   hi.ts              the high score
   attract.ts         the ?attract demo mode's settings
   pilot.ts           the demo's autopilot
   controls.ts        keyboard, controller and touch input
-  touch.ts           the touch stick, BURN and LEGS buttons and top-bar targets
+  touch.ts           the touch stick, BURN and ROPES buttons and top-bar targets
   effects.ts         sparks, flame, puffs, rising words and shake
   bubble.ts          speech bubbles
   audio/             the synth voices, the band and the sound effects
   paint.ts           paints a shift's scenery onto canvases, once per shift
   backdrop.ts        shows the painted scenery and draws what moves over it
-  balloonView.ts     the balloon, its landing legs and its burner's glow
+  balloonView.ts     the balloon, its mooring ropes and its burner's glow
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
   scenes/            the title, the game and the HUD

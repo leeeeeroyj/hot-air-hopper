@@ -19,7 +19,7 @@ export type Tap = 'legs' | 'pause' | 'mute';
 const STICK = { r: 18, min: 40 };
 const BURN = { r: 21, min: 40 };
 const LEGS = { r: 14, min: 28 };
-const LABELS: Record<Button, string> = { burn: 'BURN', legs: 'LEGS' };
+const LABELS: Record<Button, string> = { burn: 'BURN', legs: 'ROPES' };
 /** Where the stick's side ends and the buttons' side starts, as shares of the screen's width. */
 const SIDE = { stick: 0.45, buttons: 0.55 };
 /** Gap kept from the screen's edges, CSS px. */

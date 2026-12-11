@@ -25,9 +25,9 @@ function upArrow(g: Phaser.GameObjects.Graphics, x: number, y: number, color: nu
 type Arrow = 'up' | 'down' | 'left' | 'right';
 /** The hint strip per device: words, and arrows drawn as shapes. */
 const HINTS: Record<'keys' | 'pad' | 'touch', (string | Arrow)[]> = {
-  keys: ['up', ' BURNER   ', 'left', 'right', ' FANS   ', 'down', ' VENT   SPACE LEGS   M SOUND   P PAUSE'],
-  pad: ['STICK FLIES   A LEGS   Y SOUND   START PAUSE'],
-  touch: ['LEFT THUMB STEERS AND VENTS   HOLD BURN   TAP LEGS   II PAUSE'],
+  keys: ['up', ' BURNER   ', 'left', 'right', ' FANS   ', 'down', ' VENT   SPACE ROPES   M SOUND   P PAUSE'],
+  pad: ['STICK FLIES   A ROPES   Y SOUND   START PAUSE'],
+  touch: ['LEFT THUMB STEERS AND VENTS   HOLD BURN   TAP ROPES   II PAUSE'],
 };
 const MENU_HINTS = { keys: 'UP AND DOWN CHOOSE · ENTER PICKS', pad: 'STICK CHOOSES · A PICKS', touch: 'TAP TO PICK' };
 const isArrow = (p: string): p is Arrow => p === 'up' || p === 'down' || p === 'left' || p === 'right';

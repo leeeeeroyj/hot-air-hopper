@@ -302,7 +302,7 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const dt = Math.min(0.05, delta / 1000);
     if (this.attract !== undefined) return this.demoFrame(dt, delta / 1000);
-    // The touch controls show only while flying, and the LEGS button shows the legs.
+    // The touch controls show only while flying, and the ROPES button shows the ropes.
     touchControls.show(!ATTRACT && this.mode === 'play' && !this.paused && !this.menu && !this.leaving);
     touchControls.legsDown = this.balloon.gear;
     const c = this.controls?.read();
@@ -835,7 +835,10 @@ export class GameScene extends Phaser.Scene {
     this.backdrop?.layout(this.shiftT);
     this.backdrop?.update(this.still || this.frozen ? 0 : dt, this.still ? 0 : t, this.gateT);
     const blink = b.safe > 0 && Math.floor(t * 14) % 2 === 0;
-    this.view?.draw(b.x, b.y, b.gear, b.alive ? b.heat : 0, { hidden: !b.alive || blink, white: this.flashT > 0, empty: b.gas <= 0 });
+    // The top of whatever is under the basket, for the ropes to lie on.
+    let ground = Infinity;
+    for (const s of this.solids) if (s.x < b.x + 4 && s.x + s.w > b.x - 4 && s.y >= b.y + BASKET_BOTTOM - 1) ground = Math.min(ground, Math.round(s.y));
+    this.view?.draw(b.x, b.y, b.gear, b.alive ? b.heat : 0, { hidden: !b.alive || blink, white: this.flashT > 0, empty: b.gas <= 0, ground });
     this.bannerT = Math.max(0, this.bannerT - dt);
     for (const x of this.banner) x.setAlpha(this.menu ? 0 : Math.min(0.95, this.bannerT * 2));
     this.flashRect.setAlpha(0.12 * this.flash);
